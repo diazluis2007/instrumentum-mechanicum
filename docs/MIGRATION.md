@@ -102,6 +102,20 @@ Update:
 
 | Check | Status | What to do |
 |---|---|---|
-| structural clones (rule 5b) and behavioural clones (5c) | L3, planned (`d2a46b`, `d33e7f`) | keep your own check until then, listed as temporary in the conformance, or accept the gap |
-| runtime flow audit against real traces (rules 13–15 at run time) | L3, planned (`d7f589`) | same |
+| structural clones (rule 5b) and behavioural clones (5c) | L3, planned (`d2a46b`, `d33e7f`) | at L3, keep your own check as a project step that prints `== SUMMARY clones: …` (the verdict requires it, `36391d`), or declare L2 |
+| runtime flow audit against real traces (rules 13–15 at run time) | L3, planned (`d7f589`) | the same with a step that prints `== SUMMARY runtime: …` |
 | committed generated documents | not produced by design (M12) | `instrumentum catalog` on demand |
+
+## From grafo.py
+
+`grafo-mechanicum` is retired (its ADR-7): `grafo.py` became the `graph` order of instrumentum. Run side by side on the same repository, `summary`, `derive`, `neighbors`, `fmt --check` and `check` give the same output, except the line of `check`.
+
+| grafo.py | instrumentum |
+|---|---|
+| `python3 tools/grafo.py [--repo DIR] SUB …` | `python3 tools/instrumentum.pyz [--repo DIR] graph SUB …` (same subcommands and options) |
+| `grafo.json`: `stored`, `derive_command`, `timeout` | `instrumentum.json`: `graph.stored`, `graph.derive_command`, `graph.timeout` |
+| `grafo.json`: `sources`, `docs`, `tests` | the top-level `sources`, `docs`, `tests` of `instrumentum.json` (also used by the other gates) |
+| `check` prints `grafo X.Y.Z: N nodes, N edges; N failures` | `graph: N nodes, N edges; N failures` |
+| the pinned `grafo.py` (version, sha256 and repository in the conformance document) | the `tool` key of `instrumentum.json` (§4) |
+
+Steps: pin instrumentum (§4); move the keys of `grafo.json` into `instrumentum.json` and delete `grafo.json`; replace `grafo.py` calls in scripts, hooks and documents (`AGENTS.md`, the conformance document); compare `graph summary` and `graph check` with the old output on the same commit; delete `grafo.py`. `docs/project-graph.jsonl` and `.gitattributes` stay as they are: the format is the same.

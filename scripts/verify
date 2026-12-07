@@ -15,7 +15,7 @@ RUFF_RULES="F,B,BLE,ARG,ERA,PIE,S110,S112,RET,SIM"
 RUFF_PATHS=(instrumentum tests evals scripts/build)
 EXAMPLE="evals/examples/minimal-l2"
 EXAMPLE_IMG="localhost/minimal-l2-verify:1"
-SHELL_FILES=(scripts/verify templates/scripts/verify templates/test/junit.sh)
+SHELL_FILES=(scripts/verify templates/scripts/verify templates/test/junit.sh templates/hooks/pre-commit)
 # Each container is ephemeral: the build and the order run in the same one.
 RUN="python3 scripts/build --out /tmp/i.pyz >/dev/null && python3 /tmp/i.pyz"
 ISO=(--rm --userns=keep-id --cap-drop=ALL --security-opt=no-new-privileges --security-opt=label=disable
@@ -84,7 +84,7 @@ verify() {
   t0=$(date +%s); t="$(mktemp -d)"
   trap 'rm -rf "$t"' RETURN
   output="$(gates "$t" 2>&1; example 2>&1)"
-  printf '%s\n' "$output" | grep '^\[FAIL\]\|^== SUMMARY' | sed 's/^== //; s/ ==$//'
+  printf '%s\n' "$output" | grep '^\[FAIL\]\|^\[SKIP\]\|^== SUMMARY' | sed 's/^== //; s/ ==$//'
   printf '%s\n' "$output" | podman run -i "${ISO[@]}" "$IMG" sh -c "$RUN verdict" || rc=$?
   echo "total time: $(( $(date +%s) - t0 )) s"
   return "$rc"

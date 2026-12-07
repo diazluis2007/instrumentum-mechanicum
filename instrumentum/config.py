@@ -43,7 +43,7 @@ DEFAULTS: dict = {
     },
     "testing": {"dialect": "python", "runner": "python-unittest", "dir": "tests", "case_pattern": None,
                 "assertion": r"(?<![\w-])(assert\w*|check|fail)(?![\w-])",
-                "max_cases": 5, "max_ccn": 3, "max_rows": 8, "unit_ms": 500},
+                "max_cases": 5, "max_ccn": 3, "max_rows": 8, "unit_ms": 500, "integration": [], "integration_ms": 5000},
     "oracles": {"protected": ["tests/", "evals/"], "requirements": True, "trailer": "Oracle-authorized-by", "main": "main"},
     "changelog": {"state": "**Current state:**", "changes": "**Latest changes:**", "retired": "Retired elements", "forbidden": []},
     "debt": {"format": "section", "section": "## Shrinking debt (rule 11)", "file": None, "kinds": {}},
@@ -52,7 +52,7 @@ DEFAULTS: dict = {
     "flags": None,
     "releases": None,
     "tool": None,
-    "rules": {"effects": {"python": True, "shell": False}, "bindings": "reach", "intent_similarity": None,
+    "rules": {"effects": {"python": True, "shell": False}, "bindings": "reach", "granularity": "public", "intent_similarity": None,
               "callers": "all", "externals": None},
     "evals": {"scenarios": "evals/scenarios", "invariants": ["evals/invariants.py"], "display": "instrumentum", "timeout": 30,
               "command": None},
@@ -79,7 +79,7 @@ _MAPS = {"debt.kinds"}  # free keys, string values
 _CHOICES = {
     "grammar.requirements.format": ("line", "table"), "testing.dialect": ("python", "shell-cases"),
     "testing.runner": ("python-unittest", "junit"), "debt.format": ("section", "tsv"),
-    "rules.bindings": ("reach", "mention"), "rules.callers": ("all", "tagged"),
+    "rules.bindings": ("reach", "mention"), "rules.granularity": ("public", "base"), "rules.callers": ("all", "tagged"),
 }
 
 

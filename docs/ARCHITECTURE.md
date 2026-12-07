@@ -45,7 +45,7 @@ python3 -m instrumentum [--repo DIR] ORDER     # same thing, from the source tre
 
 Exit codes: `0` success, `1` failures found (or, for `spec-sync`, new releases), `2` invalid usage (an order given an argument it does not define, `e62a42`), invalid configuration or unreadable input.
 
-Failure line (stderr): `[FAIL] [rule R] OBJECT: expected E; observed O; action: A`. Summary line (stdout), one per gate: `== SUMMARY NAME: N OK, N FAIL, N SKIP ==`. Usage and configuration errors (stderr): `instrumentum: MESSAGE`.
+Failure line (stderr): `[FAIL] [rule R] OBJECT: expected E; observed O; action: A`. Skip line (stderr, `run-tests`): `[SKIP] KEY: blast radius fl:ID, …` or `… blast radius none` (§7.5). Summary line (stdout), one per gate: `== SUMMARY NAME: N OK, N FAIL, N SKIP ==`. Usage and configuration errors (stderr): `instrumentum: MESSAGE`.
 
 | Order | Behaviour |
 |---|---|
@@ -55,7 +55,7 @@ Failure line (stderr): `[FAIL] [rule R] OBJECT: expected E; observed O; action: 
 | `evals` | golden scenarios and invariants; summary `evals` |
 | `lint` | linter output on stdin (ruff concise, shellcheck gcc; eslint and golangci-lint from v0.2); a ruff `ERA001` whose line in the repository is exactly a test or flow citation is not counted (ADR-8); summary `lint` |
 | `secrets` | gitleaks JSON report on stdin; summary `secrets` |
-| `verdict [--expect A,B,…]` | summaries on stdin → `VERIFIED (Ln)` or `UNVERIFIED (Ln)` |
+| `verdict [--expect A,B,…]` | summaries on stdin → `debt: N items · planned requirements: N (IDs)`, then `VERIFIED (Ln)` or `UNVERIFIED (Ln)` |
 | `catalog` | generated catalog and traceability matrix (Markdown, stdout) |
 | `id` | a new random 6-hex ID not present in the repository |
 | `spec-sync [--check]` | with network: newer releases of the base and of instrumentum; rc 1 new, 0 up to date, 2 unreadable; `--check` (the base's name, rule 23) changes nothing; a withdrawn release is reported as ignored |
@@ -79,10 +79,12 @@ The level is read from line 1 of the agents document (`Level: Ln`; absent means 
 | `flows` | `check` | L2 | R12, R13 (flows and static callers), R14 citation (optional), S4 externals (optional) |
 | `graph` | `scripts/verify` around `graph check` | L2 | R16–R20 |
 | `evals` | `evals` | L2 | R21 |
+| `clones` | a project step (not provided by instrumentum yet) | L3 | R5b–5c |
+| `runtime` | a project step (not provided by instrumentum yet) | L3 | R13–15 at run time |
 
 Rule 11 (debt) is applied to the findings of every gate of `check` before printing; stale debt items are reported in the summary of the gate that owns their kind (`hygiene` for `[rule N] object` entries).
 
-`verdict` with no `--expect` expects, for L1: `spec, testing, oracles, hygiene, releases, tests, lint, secrets`; for L2 also `trace, flows, graph, evals`; plus every name of `verify.extra_summaries` in the configuration. A missing expected summary counts as one failure (`NAME (no summary: the gate did not finish)`). Output: one `[FAIL] NAME: F failures, S skips` line per non-green summary on stderr, then `summary: N checks OK · F failures · S skips` and `VERIFIED (Ln)` or `UNVERIFIED (Ln)`; rc 0 only when verified.
+`verdict` with no `--expect` expects, for L1: `spec, testing, oracles, hygiene, releases, tests, lint, secrets`; for L2 also `trace, flows, graph, evals`; plus every name of `verify.extra_summaries` in the configuration. A missing expected summary counts as one failure (`NAME (no summary: the gate did not finish)`). Output: one `[FAIL] NAME: F failures, S skips` line per non-green summary on stderr, then `summary: N checks OK · F failures · S skips` and `VERIFIED (Ln)` or `UNVERIFIED (Ln)`; rc 0 only when verified. At L3 (declared, or a header without `Level`) it also expects `clones` and `runtime`; while instrumentum does not produce them a missing one reads `NAME (no summary: not provided by instrumentum X.Y.Z; add a project step that prints it, or declare L2)` (ADR-9, `36391d`).
 
 ## Configuration (`instrumentum.json`, at the root)
 
@@ -125,7 +127,7 @@ Every key is optional; the defaults below are the standard grammar of the base (
   },
   "testing": {"dialect": "python", "runner": "python-unittest", "dir": "tests", "case_pattern": null,
               "assertion": "(?<![\\w-])(assert\\w*|check|fail)(?![\\w-])",
-              "max_cases": 5, "max_ccn": 3, "max_rows": 8, "unit_ms": 500},
+              "max_cases": 5, "max_ccn": 3, "max_rows": 8, "unit_ms": 500, "integration": [], "integration_ms": 5000},
   "oracles": {"protected": ["tests/", "evals/"], "requirements": true, "trailer": "Oracle-authorized-by", "main": "main"},
   "changelog": {"state": "**Current state:**", "changes": "**Latest changes:**", "retired": "Retired elements", "forbidden": []},
   "debt": {"format": "section", "section": "## Shrinking debt (rule 11)", "file": null, "kinds": {}},
@@ -135,7 +137,7 @@ Every key is optional; the defaults below are the standard grammar of the base (
   "flags": null,
   "releases": null,
   "tool": null,
-  "rules": {"effects": {"python": true, "shell": false}, "bindings": "reach", "intent_similarity": null,
+  "rules": {"effects": {"python": true, "shell": false}, "bindings": "reach", "granularity": "public", "intent_similarity": null,
             "callers": "all", "externals": null},
   "evals": {"scenarios": "evals/scenarios", "invariants": ["evals/invariants.py"], "command": null, "display": "instrumentum", "timeout": 30},
   "verify": {"extra_summaries": []}
@@ -157,7 +159,9 @@ Meaning of the keys:
 - `changelog`: the labels of each `### element` section (state line, changes list, the text that starts the retired part) and `forbidden`: regexes that must not appear in the current part (for example a hand-kept function list).
 - `debt.format`: `section` → lines `` - `ENTRY`: reason `` inside the section of the conformance document whose heading is `section`; `tsv` → `file` with `KIND<TAB>KEY<TAB>reason` lines (`#` comments). ENTRY/KEY grammar is in «Debt» below. `kinds`: project word → canonical kind.
 - `conformance.rows`: row keys (first cell of a Markdown table row of the conformance document) that must appear exactly once; the last cell must start with one of `states` (case-insensitive, `*` removed).
-- `hooks`: function names that rule 13 treats as called by a framework.
+- `testing.integration`: globs of the integration-layer test files (§7.1): their cases have their own budget per requirement (debt key `integration:ID`) and the time cap `testing.integration_ms` instead of `unit_ms` (JUnit cases are matched by their `file` attribute) (`331777`).
+- `rules.granularity` (rule 2): `public` (every top-level public function of the sources; private `_helpers` are covered by their caller's tag) or `base` (the base's default: also every top-level private Python function whose observed effects are not `none`) (`1673f5`).
+- `hooks`: function names that rule 13 treats as called by a framework (a library's public API, entry points, framework callbacks).
 - `flags` (O6, optional): `{"registry": PATH, "usage": REGEX|null}`. Each flag is a line `[flag:NAME] owner: X · requirement: ID · removal: TEXT · expires: YYYY-MM-DD`. Today is the UTC date, or `INSTRUMENTUM_TODAY` (YYYY-MM-DD) when set.
 - `releases` (optional, rule 23 applied to the project's own artifact): `{"manifest": "releases-manifest.json", "artifact": PATH}` (a file of the tree, read at each tag with `git show`) or `{"manifest": …, "build": [ARGV…]}` (a command run with the root as working directory, with `{src}` replaced by a directory holding `git archive` of the tag and `{out}` by the output file); `"version_file": PATH, "version_pattern": REGEX` give the current version. Each manifest entry: `version`, `tag`, `sha256_12`, `breaking`, `migration_notes` and optionally `"withdrawn": true` for a published release that must not be adopted; its tag stays and is still checked, `spec-sync` never offers it, and the current version may not be withdrawn (`0a68e3`).
 - `tool` (optional): `{"path": PATH, "sha256_12": HEX12, "version": "X.Y.Z", "repo": URL}`, the pinned copy of `instrumentum.pyz` in the adopting project (S5) and where `spec-sync` looks for newer releases.

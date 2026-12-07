@@ -7,11 +7,12 @@ from instrumentum.model import Project
 from instrumentum.report import Finding
 
 
-# [fn:2b94ae] testing-effort.verify: test cases per requirement and file, case complexity and table rows stay within their ceilings (§7.1)
-#   type: governance · importance: high · effects: read · distinct_from: - · verification: tests/test_l1.py · requirement: 0ca988,dc5a17
+# [fn:2b94ae] testing-effort.verify: test cases per requirement and layer, per file, case complexity and table rows stay within their ceilings (§7.1)
+#   type: governance · importance: high · effects: read · distinct_from: - · verification: tests/test_l1.py · requirement: 0ca988,dc5a17,331777
 def check_testing(project: Project) -> list[Finding]:
     limits = project.cfg["testing"]
     cases, tables = project.cases()
+    integration = set(project.glob(limits["integration"]))
     out: list[Finding] = []
     per_requirement: dict[str, int] = {}
     per_file: dict[str, int] = {}
@@ -22,9 +23,10 @@ def check_testing(project: Project) -> list[Finding]:
             continue
         if not any(c.requirements for c in found):
             per_file[rel] = len(found)
+        layer = "integration:" if rel in integration else ""
         for case in found:
             for rid in set(case.requirements):
-                per_requirement[rid] = per_requirement.get(rid, 0) + 1
+                per_requirement[layer + rid] = per_requirement.get(layer + rid, 0) + 1
             complexity[f"{rel}:{case.name}"] = case.ccn
             if case.asserts == 0:
                 out.append(Finding("§7", f"{rel}:{case.name}", "> 0 assertions", "0", "assert the behaviour it tests",

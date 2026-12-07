@@ -16,7 +16,7 @@ Mandatory-Base: v1.1.0 | Repo: https://github.com/diazluis2007/lex-mechanicum.gi
 
 - **Gates:** `instrumentum check` (spec, testing, oracles, hygiene, releases; trace, flows from L2), `run-tests`, `lint`, `secrets`, `evals` and `graph check` (L2), `verdict`.
 - **Lint rule set (§7.6):** ruff `F,B,BLE,ARG,ERA,PIE,S110,S112,RET,SIM`, shellcheck. Disabled rules: `<none | rule — justification>`
-- **Tag granularity (rule 2):** `<every top-level function of the sources whose name does not start with _; classes optional>`
+- **Tag granularity (rule 2):** `<public: every top-level function of the sources whose name does not start with _ | base (rules.granularity): also every private function with effects other than none>`
 - **Vocabulary (rule 1):** `parse`, `validate`, `compute`, `transform`, `format`, `create`, `read`, `list`, `search`, `update`, `delete`, `persist`, `emit`, `fetch`, `orchestrate`, `verify`. Extensions: `<none>`
 - **Test ceilings (§7):** 5 cases per requirement per layer · CCN ≤ 3 · 8 rows per table · 500 ms per unit test.
 - **Hermetic container (M8):** `--rm --userns=keep-id --cap-drop=ALL --security-opt=no-new-privileges --read-only --tmpfs /tmp --network none -v "$PWD:/w:ro"`

@@ -143,13 +143,24 @@ def _run_unittest(root: Path, start: Path) -> str:
             del sys.modules[name]
 
 
+def _blast_radius(project: Project, cases: list[_Case]) -> None:
+    """One `[SKIP] KEY: blast radius …` line per skipped case: the flows verified by the case's file (§7.5)."""
+    for c in (c for c in cases if c.skipped and c.failure is None):
+        file = c.key.rsplit(":", 1)[0]
+        flows = sorted(f"fl:{f.id}" for f in project.flows() if file and file in f.verification)
+        print(f"[SKIP] {c.key}: blast radius {', '.join(flows) or 'none'}", file=sys.stderr)
+
+
 def _judge(project: Project, cases: list[_Case]) -> int:
-    cap = project.cfg["testing"]["unit_ms"]
+    testing = project.cfg["testing"]
+    integration = set(project.glob(testing["integration"]))
     raised = {e.key: e.count for e in project.debt() if e.kind == "time" and e.count is not None}
     findings = []
+    _blast_radius(project, cases)
     for c in cases:
         if c.failure is not None:
             findings.append(Finding("§7", c.key, "a green test", c.failure, "fix it"))
+        cap = testing["integration_ms"] if c.key.rsplit(":", 1)[0] in integration else testing["unit_ms"]
         limit = raised.get(c.key, cap)
         if not c.skipped and c.ms > limit:
             findings.append(Finding("§7", c.key, f"≤ {limit} ms", f"{c.ms:.0f} ms", "speed up the test"))
@@ -159,8 +170,8 @@ def _judge(project: Project, cases: list[_Case]) -> int:
     return emit_summary("tests", findings, ok=passing, skips=sum(1 for c in cases if c.skipped and c.failure is None))
 
 
-# [fn:e12f20] tests.orchestrate: judges test outcomes from JUnit XML, or from the built-in runner, as failures, skips and slow cases
-#   type: governance · importance: high · effects: external · distinct_from: 1967f5 · verification: tests/test_tools.py · requirement: 1341c2
+# [fn:e12f20] tests.orchestrate: judges test outcomes from JUnit XML, or from the built-in runner, as failures, skips with their blast radius and slow cases
+#   type: governance · importance: high · effects: external · distinct_from: 1967f5 · verification: tests/test_tools.py · requirement: 1341c2,331777,bc3870
 def run_tests(project: Project, junit_files: list[str], junit_out: str) -> int:
     cases: list[_Case] = []
     if junit_files:

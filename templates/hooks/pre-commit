@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Pre-commit secret scan of the staged changes (lex-mechanicum v1.1.0, §8), offline in an ephemeral rootless container.
+# Install: cp templates/hooks/pre-commit .git/hooks/pre-commit && chmod +x .git/hooks/pre-commit
+# (scripts/verify --prepare pulls the same pinned gitleaks image). Reports are redacted: values never reach the output.
+# This file is instrumentum's (copied from its templates/): keep it out of the `sources` of instrumentum.json.
+set -uo pipefail
+cd "$(git rev-parse --show-toplevel)" || exit 2
+
+GITLEAKS_IMG="ghcr.io/gitleaks/gitleaks@sha256:0e99e8821643ea5b235718642b93bb32486af9c8162c8b8731f7cbdc951a7f46"
+
+# [fn:027adb] staged-secrets.verify: blocks a commit whose staged changes carry a secret, or when the scan cannot run
+#   type: public_surface · importance: medium · effects: external · distinct_from: b9c6a7 · verification: tests/test_verify.py · requirement: b45324
+scan_staged() {
+  local rc=0
+  podman run --rm --userns=keep-id --cap-drop=ALL --security-opt=no-new-privileges --security-opt=label=disable \
+    --read-only --tmpfs /tmp --network none -v "$PWD:/w:ro" -w /w "$GITLEAKS_IMG" \
+    git --staged --redact --no-banner --log-level warn --exit-code 1 /w || rc=$?
+  [ "$rc" -eq 0 ] || echo "pre-commit: gitleaks found a secret in the staged changes or could not run (rc $rc); commit blocked" >&2
+  return "$rc"
+}
+
+scan_staged

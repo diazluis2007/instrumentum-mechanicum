@@ -4,7 +4,7 @@
 
 ## Purpose
 
-`instrumentum` is the single toolset of [lex-mechanicum](https://github.com/diazluis2007/lex-mechanicum). One artifact (`instrumentum.pyz`), one configuration file (`instrumentum.json`) and the files of `templates/` give any project the gates of levels **L1** and **L2** (L3 is planned for v0.3) without writing governance code: no project needs its own scripts for traceability, graph, test budgets or verdict.
+`instrumentum` is the single toolset of [lex-mechanicum](https://github.com/diazluis2007/lex-mechanicum). One artifact (`instrumentum.pyz`), one configuration file (`instrumentum.json`) and the files of `templates/` give any project the gates of levels **L1** and **L2** (L3 is planned: until then a project at L3 provides the `clones` and `runtime` summaries with its own steps) without writing governance code: no project needs its own scripts for traceability, graph, test budgets or verdict.
 
 Python >= 3.11, standard library only. Third-party tools (ruff, shellcheck, gitleaks, …) are never installed or run by instrumentum: `scripts/verify` runs them in pinned containers and pipes their output to it.
 
@@ -62,8 +62,9 @@ The level comes from line 1 of `AGENTS.md` (`Level: Ln`); `check` runs only the 
 | `trace`, `flows` | `check` | L2 |
 | `graph` | `scripts/verify` around `graph check` | L2 |
 | `evals` | `evals` | L2 |
+| `clones`, `runtime` | a project step (instrumentum does not produce them yet) | L3 |
 
-`verdict` reports `VERIFIED (Ln)` only when every expected summary is present with zero failures and zero skips.
+`verdict` reports `VERIFIED (Ln)` only when every expected summary is present with zero failures and zero skips, and first prints the debt count and the planned requirements. A header without `Level` is L3: without `clones` and `runtime` summaries the verdict is `UNVERIFIED (L3)` (ADR-9). Skipped tests print their blast radius (`[SKIP] …`).
 
 ## Configuration
 
@@ -74,7 +75,7 @@ Every key is optional; defaults are the standard grammar of the base. A typo is 
   "sources": ["src/**/*.py"],
   "tests": ["tests/**/test_*.py"],
   "docs": ["*.md", "docs/**/*.md"],
-  "tool": {"path": "tools/instrumentum.pyz", "sha256_12": "0123456789ab", "version": "0.1.3"}
+  "tool": {"path": "tools/instrumentum.pyz", "sha256_12": "0123456789ab", "version": "0.2.0"}
 }
 ```
 

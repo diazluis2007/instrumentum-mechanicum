@@ -146,16 +146,26 @@ def check_effects(project: Project) -> list[Finding]:
     return out
 
 
-# [fn:24c9b9] granularity.verify: verifies that every public function unit of the sources carries a capability tag
-#   type: governance · importance: high · effects: read · distinct_from: - · verification: tests/test_trace.py · requirement: 67771c
+def _impure_private(project: Project, rel: str) -> set[str]:
+    """Top-level private Python functions of `rel` whose observed effects are not none (rule 2, base granularity)."""
+    if project.cfg["rules"]["granularity"] != "base" or project.language(rel) != "python":
+        return set()
+    names = [n for n, _s, _e, top in project.units(rel) if top and n.startswith("_")]
+    return {n for n, eff in compute_python_effects(project.text(rel), names).items() if eff != "none"}
+
+
+# [fn:24c9b9] granularity.verify: verifies that every unit of the declared granularity (public, or base: public and impure private) carries a capability tag
+#   type: governance · importance: high · effects: read · distinct_from: - · verification: tests/test_trace.py · requirement: 67771c,1673f5
 def check_granularity(project: Project) -> list[Finding]:
     tagged = {(t.file, t.symbol) for t in project.tags() if t.symbol}
     out = []
     for rel in project.sources():
         lang = project.language(rel)
         lines = project.text(rel).splitlines()
+        impure = _impure_private(project, rel)
         for name, start, _end, top in project.units(rel):
-            if lang == "python" and (not top or name.startswith("_") or lines[start - 1].lstrip().startswith("class ")):
+            private = name.startswith("_") and name not in impure
+            if lang == "python" and (not top or private or lines[start - 1].lstrip().startswith("class ")):
                 continue
             if (rel, name) not in tagged:
                 out.append(Finding("2", f"{rel} {name}", "a capability tag", "none", "tag it or make it private (_name)" if lang == "python" else "tag it",

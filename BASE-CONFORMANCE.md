@@ -29,9 +29,9 @@ Mandatory-Base: v1.1.0 | Repo: https://github.com/diazluis2007/lex-mechanicum.gi
 | Gate | Rules | From | What enforces it | Status |
 |---|---|---|---|---|
 | G-SPEC | §0, §16, R22 | L1 | `instrumentum check` → `spec` (`47d792`) | active |
-| G-TEST | M5, M6, §7 | L1 | `check` → `testing` (`2b94ae`), `oracles` (`29bef4`); `run-tests` (`e12f20`) | active |
+| G-TEST | M5, M6, §7 | L1 | `check` → `testing` (`2b94ae`, layers by `testing.integration`), `oracles` (`29bef4`); `run-tests` (`e12f20`) | active |
 | G-LINT | M3, §7.6 | L1 | `scripts/verify` (ruff, shellcheck) + `instrumentum lint` (`d0e49c`) | active |
-| G-HYGIENE | M8, M11, M13, §10, O6 | L1 | `check` → `hygiene` (`b3774a`, `6cce23`, `74f970`, `e737d8`, `5360bc`, `52581e`); gitleaks + `instrumentum secrets` (`b9c6a7`) | active |
+| G-HYGIENE | M8, M11, M13, §10, O6 | L1 | `check` → `hygiene` (`b3774a`, `6cce23`, `74f970`, `e737d8`, `5360bc`, `52581e`); gitleaks + `instrumentum secrets` (`b9c6a7`); staged changes by `templates/hooks/pre-commit` (`027adb`) | active |
 | Publishing (R23 applied to instrumentum) | M7, S5 | — | `check` → `releases` (`9680c5`); `scripts/build --check` (`6694e0`) | active |
 | G-TRACE | M1, M2, R1–4, R6–11 | L2 | `check` → `trace` (`5b4580`, `41c54f`, `24c9b9`, `c9dfbf`) with the debt ratchet (`a04471`, `776bf2`); `catalog` (`cd41c6`) | active |
 | G-GRAPH | M9, M13, R16–20 | L2 | `instrumentum graph check` on the own graph (`8a98f8`) | active |

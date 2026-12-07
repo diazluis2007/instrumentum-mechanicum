@@ -1,5 +1,5 @@
 {
-  "sources": ["instrumentum/**/*.py", "scripts/build", "scripts/verify", "templates/test/junit.sh", "templates/scripts/verify"],
+  "sources": ["instrumentum/**/*.py", "scripts/build", "scripts/verify", "templates/test/junit.sh", "templates/scripts/verify", "templates/hooks/pre-commit"],
   "hooks": ["junit_case", "junit_write"],
   "docs": ["docs/*.md"],
   "tests": ["tests/test_*.py"],

@@ -112,11 +112,11 @@ Method: `T` = automated test in `tests/` (or a scenario in `evals/`) that cites 
 
 **Context.** The graph is one more order of a general tool; carrying the names, messages and configuration file of a predecessor tool is noise for adopters. **Decision.** The stored layer keeps the JSONL format of the base (§4.4: canonical form, `merge=union`); `graph check` prints `graph: N nodes, N edges; N failures`; usage and configuration errors use `instrumentum: MESSAGE` like every other order; the configuration is only `instrumentum.json` (or its defaults). The `calls` derivation is by name: a unique symbol, the caller loads the callee, untagged helpers of the same file count for their caller. **Consequences.** A project that parsed another tool's output adapts once to these lines. **How it is verified.** `001843` with the golden scenarios `evals/scenarios/graph-*`.
 
-### ADR-4: everything in English except `README.es.md`
+### ADR-4: everything in English except the Spanish versions of the overview and the adoption guide
 
 - Status: accepted · Date: 2026-12-07 · Commandment: M16, S1
 
-**Decision.** Code, messages, tests and documents in English; `README.es.md` is the Spanish version of `README.md`, with a language switch as in lex-mechanicum; every change to one goes to both in the same commit. Projects keep their own language through the configured grammar (ADR-2). License MIT.
+**Decision.** Code, messages, tests and documents in English; `README.es.md` is the Spanish version of `README.md` and `templates/README.es.md` the Spanish version of the adoption guide `templates/README.md`, each pair with a language switch as in lex-mechanicum and linked from both overviews; every change to one goes to its pair in the same commit (amended 2026-12-07: the adoption guide is what an adopting project reads first). Projects keep their own language through the configured grammar (ADR-2). License MIT.
 
 ### ADR-5: third-party tools are read, never run
 

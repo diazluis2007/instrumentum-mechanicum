@@ -41,6 +41,7 @@ One section per element: **Current state** (read from the system) and at most th
 
 **Current state:** adoption of lex-mechanicum v1.1.0 at L2; contract and configuration schema in `docs/ARCHITECTURE.md`; requirements and ADR-1 to ADR-7; generic migration guide from per-project governance; MIT license.
 **Latest changes:**
+- 2026-12-07 · added: `templates/README.es.md`, the Spanish adoption guide, linked from both overviews; the guide gains the shell JUnit template and the link to the migration guide (ADR-4 amended).
 - 2026-12-07 · added: first version of every document.
 
 Retired elements: none.

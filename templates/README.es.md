@@ -1,0 +1,21 @@
+# Adopción de instrumentum en un proyecto
+
+🌐 [English](./README.md) · **Español**
+
+Un archivo fijado (`instrumentum.pyz`), un archivo de configuración y los archivos de este directorio dan a un proyecto todas las compuertas de su nivel.
+
+1. **Copie el artefacto** de una etiqueta de versión de instrumentum-mechanicum a `tools/instrumentum.pyz`. Compruébelo: `sha256sum tools/instrumentum.pyz` debe empezar por el `sha256_12` de esa versión en `releases-manifest.json` (y en el mensaje de la etiqueta). Nunca edite el archivo.
+2. **Escriba `instrumentum.json`** en la raíz (parta de `templates/instrumentum.json`): `sources`, `tests`, `docs` y, si sus convenciones difieren, las claves de `docs/ARCHITECTURE.md`. Las claves desconocidas son errores. Agregue `"tool": {"path": "tools/instrumentum.pyz", "sha256_12": "…", "version": "X.Y.Z"}` para fijarlo.
+3. **Copie las plantillas:**
+   - `templates/AGENTS.md` → `AGENTS.md` y `templates/BASE-CONFORMANCE.md` → `BASE-CONFORMANCE.md`; complete los `<placeholders>`, la línea 1 (perfil, módulos, nivel, sha256 de la copia de la especificación) y los estados de M1–M16.
+   - Copie la especificación base a `docs/base-spec/BASE-TECHNICAL-SPECIFICATION.md`.
+   - `templates/scripts/verify` → `scripts/verify` (manténgalo ejecutable) y `templates/Containerfile.verify` → `tools/Containerfile.verify`. Edite las variables del principio del script (`IMG`, `RUFF_PATHS`, `SHELL_FILES`, `TEST_CMD`, y `CONTAINER_STEPS`/`HOST_STEPS`/`SKIP_GATES` para pasos propios, en el contenedor de verificación o, cuando necesitan el host, como una prueba contra infraestructura real, en el host: imprimen líneas `== SUMMARY NAME: …`; liste los nombres nuevos en `verify.extra_summaries`).
+   - Si sus pruebas son scripts de shell, copie `templates/test/junit.sh` junto a su ayudante de pruebas para que cada suite escriba JUnit XML (`junit_case NAME MS [fail|skip MENSAJE]`, `junit_write ARCHIVO SUITE`).
+4. **Escriba los documentos:** `docs/REQUIREMENTS.md` (`[req:ID] title · criterion: … · method: T · priority: high · status: active`), `docs/ARCHITECTURE.md` (flujos), `CHANGELOG.md`, `README.md`. Las pruebas citan requisitos con `# req: ID`. La gramática puede estar en otro idioma (por ejemplo, en español): se describe en `instrumentum.json` (claves `grammar.*`, `testing.*`, `debt.*`), sin código.
+5. **Siembre el grafo** (L2): `python3 tools/instrumentum.pyz graph add-node …` y `graph add-edge …` para los módulos y sus dependencias; `docs/project-graph.jsonl` nunca se edita a mano.
+6. **Verifique:** `scripts/verify --prepare` una vez, con red (construye la imagen de verificación y descarga las imágenes fijadas de lint y de secretos); luego `scripts/verify` sin conexión. Termina en `VERIFIED (Ln)` o `UNVERIFIED (Ln)`.
+7. **Infracciones existentes:** lístelas en la sección `## Shrinking debt (rule 11)` de `BASE-CONFORMANCE.md`; la lista solo se achica.
+
+Agregue `.tmp/` a `.gitignore`: todo lo que se monta en un contenedor desde un directorio temporal debe vivir dentro del repositorio.
+
+Para pasar a instrumentum una gobernanza propia ya existente (scripts de trazabilidad, de grafo o de verificación): [`docs/MIGRATION.md`](../docs/MIGRATION.md) (en inglés).

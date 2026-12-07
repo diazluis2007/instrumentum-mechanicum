@@ -19,6 +19,8 @@ if [ "$1" = image ]; then exit IMAGE_RC; fi
 shift
 # The nested test suite would run this test again (endless recursion): answer it with a green summary.
 case "$*" in *" run-tests"*) echo "== SUMMARY tests: 1 OK, 0 FAIL, 0 SKIP =="; exit 0 ;; esac
+# The traced test run would recurse the same way: answer the runtime gate with a green summary.
+case "$*" in *" trace --out "*) echo "== SUMMARY runtime: 1 OK, 0 FAIL, 0 SKIP =="; exit 0 ;; esac
 while [ "$#" -gt 0 ]; do
   case "$1" in
     *ruff@*) echo "All checks passed!"; exit 0 ;;

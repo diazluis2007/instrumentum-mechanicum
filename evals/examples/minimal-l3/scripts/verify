@@ -20,7 +20,7 @@ SHELL_FILES=(scripts/verify)           # empty: shellcheck is not run
 TEST_CMD=()                            # empty: built-in runner; else a command (run in IMG) that writes JUnit XML to /tmp/junit
 CONTAINER_STEPS=()  # commands run in IMG like the gates (each a string run with sh -c); their == SUMMARY lines reach the verdict
 HOST_STEPS=()       # commands run on the host from the root (each a string run with bash -c); same, for steps that need the host
-SKIP_GATES=()       # built-in gates replaced by a project step: check tests evals graph clones lint secrets
+SKIP_GATES=()       # built-in gates replaced by a project step: check tests evals graph clones runtime lint secrets
 ISO=(--rm --userns=keep-id --cap-drop=ALL --security-opt=no-new-privileges --security-opt=label=disable
      --read-only --tmpfs /tmp --network none -v "$PWD:/w:ro" -w /w)
 
@@ -70,6 +70,15 @@ gates() {
   fi
   if [ "$level" -ge 3 ]; then
     skipped clones || podman run "${ISO[@]}" "$IMG" python3 "$INSTRUMENTUM" clones
+    if skipped runtime; then
+      :
+    elif [ "${#TEST_CMD[@]}" -eq 0 ]; then
+      podman run "${ISO[@]}" "$IMG" sh -c 'python3 "$1" trace --out /tmp/trace.jsonl -- python3 "$1" run-tests >/dev/null 2>&1
+        python3 "$1" runtime --trace /tmp/trace.jsonl' sh "$INSTRUMENTUM"
+    else
+      podman run "${ISO[@]}" "$IMG" sh -c 'i=$1; shift; python3 "$i" trace --out /tmp/trace.jsonl -- "$@" >/dev/null 2>&1
+        python3 "$i" runtime --trace /tmp/trace.jsonl' sh "$INSTRUMENTUM" "${TEST_CMD[@]}"
+    fi
   fi
   : > "$t/lint.in"
   if ! skipped lint; then

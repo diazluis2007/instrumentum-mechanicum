@@ -1,7 +1,16 @@
 {
   "schema_version": "1.0",
-  "latest_version": "0.1.3",
+  "latest_version": "0.2.0",
   "releases": [
+    {
+      "version": "0.2.0",
+      "tag": "v0.2.0",
+      "released_at": "2026-12-07",
+      "breaking": true,
+      "sha256_12": "13d9510c4ddb",
+      "summary": "What the base asks of L1–L2 tooling (ADR-9): test layers with their own budget and 5 s for integration cases (testing.integration, §7.1); the base's default tag granularity as rules.granularity \"base\" (rule 2); the verdict prints debt and planned requirements and run-tests prints the blast radius of each skip (§7.5); templates/hooks/pre-commit scans staged changes with the pinned gitleaks image (§8); at L3 the verdict requires clones and runtime summaries instead of certifying L3 with L2 gates (§0.8).",
+      "migration_notes": "Breaking only for projects at L3 or with a Mandatory-Base header without Level (read as L3): they now get UNVERIFIED (L3) until a project step prints == SUMMARY clones/runtime, or they declare Level: L2. Others: replace tools/instrumentum.pyz and its sha256_12/version; optionally copy templates/hooks/pre-commit, add the [SKIP] filter of templates/scripts/verify (grep line of verify()), and set testing.integration and rules.granularity."
+    },
     {
       "version": "0.1.3",
       "tag": "v0.1.3",

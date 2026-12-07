@@ -1,0 +1,40 @@
+Mandatory-Base: v1.1.0 | Repo: https://github.com/diazluis2007/lex-mechanicum.git | Profile: Library / SDK / CLI | Modules: S | Level: L2 | SHA256: 7db715160600
+
+# AGENTS.md — instrumentum-mechanicum
+
+> Line 1 declares the base: lex-mechanicum v1.1.0, profile Library / SDK / CLI, module S, level **L2**. The enforced copy is in `docs/base-spec/`; `instrumentum check` compares its sha256 offline (rule 22). M1–M16 are binding. Do not load the whole specification: always §0–§2, module S and the summary of §4; §5–§6 when planning, §7–§8 when coding and testing, §9–§12 when integrating or reviewing versions. Concrete bindings: `BASE-CONFORMANCE.md`. Contract: `docs/ARCHITECTURE.md`.
+
+`instrumentum` is the single toolset of lex-mechanicum: one artifact (`instrumentum.pyz`) plus `instrumentum.json` and `templates/` give any project the gates of its level without writing governance code. Everything is in English; the only exception is `README.es.md` (ADR-4).
+
+## How work is done
+
+1. **Change class (§0.7):** P → tests and gates green; C (new or changed capability or flow) → requirement, `instrumentum graph neighbors --id fn:ID --dir in`, search for duplicates, test budget; A (public contract: orders, configuration keys, JSONL, failure text, templates) → an ADR in `docs/REQUIREMENTS.md` as well.
+2. **Criterion first (M1, M6):** requirement `[req:ID]` in `docs/REQUIREMENTS.md` and a test in `tests/` (or a scenario in `evals/`) that cites it with `# req: ID` at the start of a line inside the test, red before producing, in its own commit. Whoever writes code does not write its tests and does not edit `tests/`, `evals/` or the requirements: a commit that touches them carries `Oracle-authorized-by: <verifier>`.
+3. **Capability tag (§4.1):** every top-level function of the sources whose name does not start with `_` carries its two-line tag in the standard grammar, with an ID from `instrumentum id`, a verb of the vocabulary, honest `effects`, a test file that reaches it, and a place in a flow of `docs/ARCHITECTURE.md` (unless it is `public_surface`). The `high` ones are listed in `README.md` and `README.es.md`.
+4. **Deliberate alteration:** every new oracle is turned red on purpose once (break what it guards, see it fail, restore) before it is trusted.
+5. **One offline verification command:** `scripts/verify` (once, with network: `scripts/verify --prepare`) ends in `VERIFIED (L2)` or `UNVERIFIED (L2)`. Never pipe it into `tail` before a commit: check the verdict line and the exit code. Up to 3 rounds; then deliver with the last diagnosis.
+6. **Own graph with the tool:** `docs/project-graph.jsonl` only changes through `instrumentum graph add-node|add-edge|remove`, in the same commit as its motive.
+7. **Own branch** from `main`; never push, merge into `main` or push tags without the owner's explicit authorization; never force push; a published tag never moves. Without a git identity, set `GIT_AUTHOR_*`/`GIT_COMMITTER_*` per commit.
+8. **Ephemeral rootless containers** for everything that runs code: `--userns=keep-id --cap-drop=ALL --security-opt=no-new-privileges --read-only --tmpfs /tmp --network none -v "$PWD:/w:ro"`. With a remote podman, mounted temporary directories live under the repository and in `.gitignore` (`.tmp/`). Nothing is installed on the host. Secrets never in files or output.
+9. **Releases:** bump `VERSION` in `instrumentum/__init__.py`, build with `scripts/build`, add the entry (`sha256_12`, `breaking`, `migration_notes`) to `releases-manifest.json`, and tag `vX.Y.Z` annotated with `vX.Y.Z sha256:<12 hex>`.
+10. **Release discovery:** `instrumentum spec-sync` (with network, outside verification); each new base release is logged in `BASE-CONFORMANCE.md` after the 4 gates of §16.2.
+
+## Where each thing lives
+
+| What | Where |
+|---|---|
+| Source package (built into `instrumentum.pyz`) | `instrumentum/` |
+| Build and verification | `scripts/build`, `scripts/verify`, `tools/Containerfile.verify` |
+| Files an adopting project copies | `templates/` |
+| Requirements and ADRs (protected oracle) | `docs/REQUIREMENTS.md` |
+| Contract, configuration schema, invariants, owners, flows | `docs/ARCHITECTURE.md` |
+| Migration from per-project governance code | `docs/MIGRATION.md` |
+| Conformance, vocabulary, debt, base release log | `BASE-CONFORMANCE.md` |
+| Copy of the adopted base (never edited) | `docs/base-spec/BASE-TECHNICAL-SPECIFICATION.md` |
+| Own graph (stored layer) and configuration | `docs/project-graph.jsonl`, `instrumentum.json` |
+| Tests (protected oracle) | `tests/` |
+| Golden scenarios, example repositories, invariants (protected oracle) | `evals/` |
+| One-off audit reports | `docs/audits/` |
+| History per element | `CHANGELOG.md` |
+| Published versions and their sha256 | `releases-manifest.json` |
+| License | `LICENSE` (MIT) |

@@ -1,0 +1,9 @@
+# Changelog
+
+### Converter (src/)
+
+**Current state:** converts between Celsius, Fahrenheit and kelvin.
+**Latest changes:**
+- 2026-12-07 · added: `d990b2`, `17eac9`, `2abd46` (`3d4db5`, `9680ee`, `ba46cb`).
+
+Retired elements: none.

@@ -1,0 +1,4 @@
+[["graph", "check"],
+ ["graph", "summary"],
+ ["graph", "neighbors", "--id", "fn:e1a001", "--dir", "in", "--depth", "2"],
+ ["graph", "neighbors", "--id", "ext:postgres", "--dir", "in", "--depth", "2"]]

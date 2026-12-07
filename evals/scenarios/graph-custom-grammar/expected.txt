@@ -1,0 +1,9 @@
+$ instrumentum graph check
+rc 1
+graph: 3 nodes, 2 edges; 1 failure
+[FAIL] [rule 20] fn:c0ffe9: expected an existing node in the merged view; observed edge fn:c0ffe3 -calls-> fn:c0ffe9; action: remove the stale edge or restore the node
+$ instrumentum graph neighbors --id fn:c0ffe2 --dir in
+rc 0
+fn:c0ffe2 [capability] order.save
+  d=1 ← calls fn:c0ffe1 [capability] order.create
+neighbors: 1 of 1 (direction in, depth 1)

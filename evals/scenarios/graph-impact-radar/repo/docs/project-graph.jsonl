@@ -1,0 +1,5 @@
+{"from":"module:api","k":"edge","rel":"depends_on","to":"module:store"}
+{"from":"module:store","k":"edge","rel":"depends_on","to":"ext:postgres"}
+{"id":"ext:postgres","k":"node","title":"PostgreSQL 16","type":"external"}
+{"id":"module:api","k":"node","ref":"src/api/","title":"API","type":"module"}
+{"id":"module:store","k":"node","ref":"src/store/","title":"Store","type":"module"}

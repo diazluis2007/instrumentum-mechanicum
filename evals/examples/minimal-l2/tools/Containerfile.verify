@@ -1,0 +1,8 @@
+# Verification image of this project (copy to tools/Containerfile.verify): Python 3.11 (the minimum supported version)
+# and git with a pinned version. Add here what your tests need (a test runner, compilers), always pinned.
+# It is only built by «scripts/verify --prepare» (with network); verification runs offline afterwards.
+FROM docker.io/library/python@sha256:0f6686ddd2ccdb042d2b5b15f1cc6f015b2fdf5dc159fcccd9d4ad9d70904898
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends git=1:2.39.5-0+deb12u3 \
+ && rm -rf /var/lib/apt/lists/*
+ENV PYTHONDONTWRITEBYTECODE=1

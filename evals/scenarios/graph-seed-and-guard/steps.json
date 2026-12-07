@@ -1,0 +1,13 @@
+[["graph", "add-node", "--id", "module:api", "--type", "module", "--title", "API", "--ref", "src/api/"],
+ ["graph", "add-node", "--id", "module:store", "--type", "module", "--title", "Store", "--ref", "src/store/"],
+ ["graph", "add-node", "--id", "ext:postgres", "--type", "external", "--title", "PostgreSQL 16"],
+ ["graph", "add-edge", "--from", "module:api", "--rel", "depends_on", "--to", "module:store"],
+ ["graph", "add-edge", "--from", "module:store", "--rel", "depends_on", "--to", "ext:postgres"],
+ ["graph", "check"],
+ ["graph", "add-edge", "--from", "module:store", "--rel", "depends_on", "--to", "module:api"],
+ ["graph", "check"],
+ ["graph", "remove", "--edge", "module:store", "depends_on", "module:api"],
+ ["graph", "add-edge", "--from", "module:api", "--rel", "calls", "--to", "module:store"],
+ ["graph", "add-node", "--id", "fn:abc123", "--type", "external", "--title", "x"],
+ ["graph", "fmt", "--check"],
+ ["graph", "check"]]

@@ -5,7 +5,6 @@ from __future__ import annotations
 import re
 import sys
 
-from instrumentum import VERSION
 from instrumentum.model import Project
 
 _SUMMARY = re.compile(r"^== SUMMARY (\S+): (\d+) OK, (\d+) FAIL, (\d+) SKIP ==")
@@ -24,7 +23,7 @@ def _expected(project: Project, expect: list[str]) -> list[str]:
 
 def _missing(name: str) -> str:
     if name in _NOT_PROVIDED:
-        return f"{name} (no summary: not provided by instrumentum {VERSION}; add a project step that prints it, or declare L2)"
+        return f"{name} (no summary: an L3 gate; run it as templates/scripts/verify does at L3, or declare L2)"
     return f"{name} (no summary: the gate did not finish)"
 
 

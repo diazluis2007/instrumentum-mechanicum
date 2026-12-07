@@ -103,7 +103,7 @@ Update:
 | Check | Status | What to do |
 |---|---|---|
 | behavioural clones (5c) of non-Python code | L3, later (`cabfdf`) | `clones` covers Python (5b, 5c) and shell (5b); for other languages keep your own check as a project step and put `clones` in `SKIP_GATES` |
-| runtime flow audit against real traces (rules 13–15 at run time) | L3, planned (`d7f589`) | the same with a step that prints `== SUMMARY runtime: …` |
+| runtime flow audit (rules 13–15) for non-Python code | L3 for Python since v0.4.0 (`trace`, `runtime`); other languages later (`cabfdf`) | keep your own audit as a project step printing `== SUMMARY runtime: …` and put `runtime` in `SKIP_GATES` |
 | committed generated documents | not produced by design (M12) | `instrumentum catalog` on demand |
 
 ## From grafo.py

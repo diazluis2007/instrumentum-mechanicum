@@ -13,8 +13,7 @@ SHELLCHECK_IMG="docker.io/koalaman/shellcheck@sha256:0fa384f2a6171aef8aab2999a53
 GITLEAKS_IMG="ghcr.io/gitleaks/gitleaks@sha256:0e99e8821643ea5b235718642b93bb32486af9c8162c8b8731f7cbdc951a7f46"
 RUFF_RULES="F,B,BLE,ARG,ERA,PIE,S110,S112,RET,SIM"
 RUFF_PATHS=(instrumentum tests evals scripts/build)
-EXAMPLE="evals/examples/minimal-l2"
-EXAMPLE_IMG="localhost/minimal-l2-verify:1"
+EXAMPLES=(minimal-l2 minimal-l3)   # evals/examples/NAME, verified with the image localhost/NAME-verify:1
 SHELL_FILES=(scripts/verify templates/scripts/verify templates/test/junit.sh templates/hooks/pre-commit)
 # Each container is ephemeral: the build and the order run in the same one.
 RUN="python3 scripts/build --out /tmp/i.pyz >/dev/null && python3 /tmp/i.pyz"
@@ -25,9 +24,11 @@ ISO=(--rm --userns=keep-id --cap-drop=ALL --security-opt=no-new-privileges --sec
 #   type: public_surface · importance: medium · effects: external · distinct_from: - · verification: tests/test_verify.py · requirement: c84c23
 prepare() {
   podman build -q -t "$IMG" -f tools/Containerfile.verify tools/ >/dev/null || { echo "verify: the image $IMG failed" >&2; return 2; }
-  podman build -q -t "$EXAMPLE_IMG" -f "$EXAMPLE/tools/Containerfile.verify" "$EXAMPLE/tools/" >/dev/null \
-    || { echo "verify: the image $EXAMPLE_IMG failed" >&2; return 2; }
   local i
+  for i in "${EXAMPLES[@]}"; do
+    podman build -q -t "localhost/$i-verify:1" -f "evals/examples/$i/tools/Containerfile.verify" "evals/examples/$i/tools/" >/dev/null \
+      || { echo "verify: the image localhost/$i-verify:1 failed" >&2; return 2; }
+  done
   for i in "$RUFF_IMG" "$SHELLCHECK_IMG" "$GITLEAKS_IMG"; do
     podman pull -q "$i" >/dev/null || { echo "verify: cannot pull $i" >&2; return 2; }
   done
@@ -50,6 +51,7 @@ gates() {
     echo "== SUMMARY graph: $((r == 0 ? 1 : 0)) OK, $((r == 0 ? 0 : 1)) FAIL, 0 SKIP =="
   fi
   podman run "${ISO[@]}" "$IMG" sh -c "$RUN clones"
+  podman run "${ISO[@]}" "$IMG" sh -c "$RUN trace --out /tmp/t.jsonl -- python3 -m unittest discover -s tests -q >/dev/null 2>&1; python3 /tmp/i.pyz runtime --trace /tmp/t.jsonl"
   { podman run "${ISO[@]}" "$RUFF_IMG" check --no-cache --isolated --select "$RUFF_RULES" --output-format concise "${RUFF_PATHS[@]}"
     podman run "${ISO[@]}" "$SHELLCHECK_IMG" -x -P SCRIPTDIR -f gcc "${SHELL_FILES[@]}"; } > "$t/lint.in" 2>&1
   podman run -i "${ISO[@]}" "$IMG" sh -c "$RUN lint" < "$t/lint.in"
@@ -58,28 +60,39 @@ gates() {
   podman run -i "${ISO[@]}" "$IMG" sh -c "$RUN secrets" < "$t/secrets.in"
 }
 
-# [fn:b76f7e] example.verify: verifies a fresh copy of the example repository with the built artifact and the real pinned images
-#   type: governance · importance: high · effects: irreversible · distinct_from: 5e89f3 · verification: tests/test_verify.py · requirement: be7b3e
+# [fn:b76f7e] example.verify: verifies a fresh copy of each example repository with the built artifact and the real pinned images
+#   type: governance · importance: high · effects: irreversible · distinct_from: 5e89f3 · verification: tests/test_verify.py · requirement: be7b3e,33a316
 example() {
-  local d=".tmp/example" out r=0
-  rm -rf "$d"
-  { mkdir -p .tmp && cp -r "$EXAMPLE" "$d" && mkdir -p "$d/tools" \
-    && podman run "${ISO[@]}" "$IMG" sh -c "python3 scripts/build --out /tmp/i.pyz >/dev/null && cat /tmp/i.pyz" > "$d/tools/instrumentum.pyz" \
-    && git -C "$d" init -q -b main && git -C "$d" add -A \
-    && GIT_AUTHOR_NAME=verify GIT_AUTHOR_EMAIL=verify@localhost GIT_COMMITTER_NAME=verify GIT_COMMITTER_EMAIL=verify@localhost \
-       git -C "$d" commit -q -m example; } >/dev/null 2>&1 || r=1
-  out="$([ "$r" -eq 0 ] && (cd "$d" && bash scripts/verify) 2>&1)" || r=1
-  printf '%s\n' "$out" | grep -q '^VERIFIED (L2)$' || r=1
-  [ "$r" -eq 0 ] || echo "[FAIL] [rule be7b3e] $EXAMPLE: expected VERIFIED (L2) with the real images; observed $(printf '%s' "$out" | grep -m1 '^\[FAIL\]\|VERIFIED' || echo 'no verdict'); action: run it in $d"
-  [ "$r" -ne 0 ] || { rm -rf "$d"; rmdir .tmp 2>/dev/null; }
-  echo "== SUMMARY example: $((r == 0 ? 1 : 0)) OK, $r FAIL, 0 SKIP =="
+  local name d out r level ok=0 bad=0
+  for name in "${EXAMPLES[@]}"; do
+    d=".tmp/$name" r=0
+    level="$(head -n 1 "evals/examples/$name/AGENTS.md" | sed -n 's/.*Level: *\(L[0-9]\).*/\1/p')"
+    rm -rf "$d"
+    { mkdir -p .tmp && cp -r "evals/examples/$name" "$d" && mkdir -p "$d/tools" \
+      && podman run "${ISO[@]}" "$IMG" sh -c "python3 scripts/build --out /tmp/i.pyz >/dev/null && cat /tmp/i.pyz" > "$d/tools/instrumentum.pyz" \
+      && git -C "$d" init -q -b main && git -C "$d" add -A \
+      && GIT_AUTHOR_NAME=verify GIT_AUTHOR_EMAIL=verify@localhost GIT_COMMITTER_NAME=verify GIT_COMMITTER_EMAIL=verify@localhost \
+         git -C "$d" commit -q -m example; } >/dev/null 2>&1 || r=1
+    out="$([ "$r" -eq 0 ] && (cd "$d" && bash scripts/verify) 2>&1)" || r=1
+    printf '%s\n' "$out" | grep -q "^VERIFIED ($level)\$" || r=1
+    if [ "$r" -eq 0 ]; then
+      ok=$((ok + 1)); rm -rf "$d"
+    else
+      bad=$((bad + 1))
+      echo "[FAIL] [rule be7b3e] evals/examples/$name: expected VERIFIED ($level) with the real images; observed $(printf '%s' "$out" | grep -m1 '^\[FAIL\]\|VERIFIED' || echo 'no verdict'); action: run it in $d"
+    fi
+  done
+  rmdir .tmp 2>/dev/null
+  echo "== SUMMARY example: $ok OK, $bad FAIL, 0 SKIP =="
 }
 
 # [fn:fd94c4] verify.orchestrate: runs every gate offline and emits the verdict with its exit code
 #   type: public_surface · importance: high · effects: external · distinct_from: 5e89f3 · verification: tests/test_verify.py · requirement: c84c23
 verify() {
   local t i output rc=0 t0
-  for i in "$IMG" "$EXAMPLE_IMG" "$RUFF_IMG" "$SHELLCHECK_IMG" "$GITLEAKS_IMG"; do
+  local images=("$IMG" "$RUFF_IMG" "$SHELLCHECK_IMG" "$GITLEAKS_IMG")
+  for i in "${EXAMPLES[@]}"; do images+=("localhost/$i-verify:1"); done
+  for i in "${images[@]}"; do
     podman image exists "$i" || { echo "verify: missing image $i (scripts/verify --prepare)" >&2; return 2; }
   done
   t0=$(date +%s); t="$(mktemp -d)"

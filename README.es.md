@@ -4,7 +4,7 @@
 
 ## Propósito
 
-`instrumentum` es el conjunto de herramientas único de [lex-mechanicum](https://github.com/diazluis2007/lex-mechanicum). Un solo artefacto (`instrumentum.pyz`), un archivo de configuración (`instrumentum.json`) y los archivos de `templates/` dan a cualquier proyecto las compuertas de los niveles **L1** y **L2** (L3: `clones` desde v0.3.0; hasta que salga la auditoría en ejecución, un proyecto en L3 aporta el resumen `runtime` con un paso propio) sin escribir código de gobernanza: ningún proyecto necesita scripts propios de trazabilidad, grafo, presupuesto de pruebas ni veredicto.
+`instrumentum` es el conjunto de herramientas único de [lex-mechanicum](https://github.com/diazluis2007/lex-mechanicum). Un solo artefacto (`instrumentum.pyz`), un archivo de configuración (`instrumentum.json`) y los archivos de `templates/` dan a cualquier proyecto las compuertas de los niveles **L1**, **L2** y, para Python, **L3** (clones desde v0.3.0, auditoría en ejecución desde v0.4.0) sin escribir código de gobernanza: ningún proyecto necesita scripts propios de trazabilidad, grafo, presupuesto de pruebas ni veredicto.
 
 Python >= 3.11, solo biblioteca estándar. Las herramientas de terceros (ruff, shellcheck, gitleaks, …) nunca son instaladas ni ejecutadas por instrumentum: `scripts/verify` las ejecuta en contenedores con versión fijada y envía su salida a él.
 
@@ -42,6 +42,8 @@ python3 -m instrumentum [--repo DIR] ORDER
 | `id` | un nuevo ID aleatorio de 6 hex que no está presente en el repositorio |
 | `spec-sync [--check]` | con red: versiones más nuevas de la base y de instrumentum (`--check` es el nombre que le da la base; nunca escribe) |
 | `clones` | L3: clones estructurales (regla 5b) y de comportamiento (5c, funciones puras anotadas de Python sobre entradas con semilla), menos los pares de `## Allowed clones (rule 5)` |
+| `trace --out F -- CMD…` | L3: corre CMD (una corrida de pruebas de Python) con un perfilador que registra, por caso de prueba, las llamadas a funciones de Python del proyecto (subprocesos incluidos) |
+| `runtime --trace F` | L3: regla 13 sumando los llamadores observados a los estáticos, regla 14 (ningún mock de un módulo del proyecto en pruebas de flujo) y regla 15 (spans declarados observados, sin desvíos no declarados con efectos) |
 | `version` | imprime `instrumentum X.Y.Z` |
 
 Códigos de salida: `0` éxito, `1` fallos encontrados (para `spec-sync`: nuevas versiones), `2` uso inválido (incluido un argumento que la orden no define), configuración inválida o entrada no legible.
@@ -64,9 +66,9 @@ El nivel proviene de la línea 1 de `AGENTS.md` (`Level: Ln`); `check` ejecuta s
 | `graph` | `scripts/verify` alrededor de `graph check` | L2 |
 | `evals` | `evals` | L2 |
 | `clones` | `clones` | L3 |
-| `runtime` | un paso del proyecto (instrumentum todavía no lo produce; previsto en v0.4.0) | L3 |
+| `runtime` | `runtime` sobre las llamadas que `trace` registró en una segunda corrida de las pruebas | L3 |
 
-`verdict` informa `VERIFIED (Ln)` solo cuando todos los resúmenes esperados están presentes, con cero fallos y cero omitidos, e imprime antes el conteo de deuda y los requisitos planificados. Una cabecera sin `Level` es L3: sin el resumen `runtime` (y `clones`, que `scripts/verify` corre en L3) el veredicto es `UNVERIFIED (L3)` (ADR-9). Las pruebas omitidas imprimen su radio de impacto (`[SKIP] …`).
+`verdict` informa `VERIFIED (Ln)` solo cuando todos los resúmenes esperados están presentes, con cero fallos y cero omitidos, e imprime antes el conteo de deuda y los requisitos planificados. Una cabecera sin `Level` es L3: sin los resúmenes `clones` y `runtime`, que el `scripts/verify` de la plantilla corre en L3, el veredicto es `UNVERIFIED (L3)` (ADR-9). Las pruebas omitidas imprimen su radio de impacto (`[SKIP] …`).
 
 ## Configuración
 
@@ -77,7 +79,7 @@ Cada clave es opcional; los valores por defecto son la gramática estándar de l
   "sources": ["src/**/*.py"],
   "tests": ["tests/**/test_*.py"],
   "docs": ["*.md", "docs/**/*.md"],
-  "tool": {"path": "tools/instrumentum.pyz", "sha256_12": "0123456789ab", "version": "0.3.0"}
+  "tool": {"path": "tools/instrumentum.pyz", "sha256_12": "0123456789ab", "version": "0.4.0"}
 }
 ```
 
@@ -87,7 +89,7 @@ El esquema completo, con el significado de cada clave, está en [`docs/ARCHITECT
 
 ```
 scripts/verify --prepare    # una vez, con red
-scripts/verify              # sin conexión: termina en VERIFIED (L2) o UNVERIFIED (L2); también verifica evals/examples/minimal-l2 con las imágenes reales
+scripts/verify              # sin conexión: termina en VERIFIED (L3) o UNVERIFIED (L3); también verifica evals/examples/minimal-l2 y minimal-l3 con las imágenes reales
 scripts/build               # instrumentum.pyz reproducible (por defecto dist/instrumentum.pyz)
 scripts/build --check       # dos compilaciones deben ser idénticas byte a byte
 ```
@@ -106,7 +108,7 @@ Resumen de [`AGENTS.md`](./AGENTS.md):
 1. En una rama: incremente `VERSION` en `instrumentum/__init__.py` (una versión publicada nunca cambia) y actualice `CHANGELOG.md`.
 2. `scripts/build --out instrumentum.pyz`.
 3. Añada la entrada a `releases-manifest.json` con `sha256_12`, `breaking` y `migration_notes`.
-4. `scripts/verify` termina en `VERIFIED (L2)`; haga commit.
+4. `scripts/verify` termina en `VERIFIED (L3)`; haga commit.
 5. Integre en `main` (pull request, o avance rápido con autorización del propietario) y compruebe que `git show main:instrumentum.pyz | sha256sum` empieza por el nuevo `sha256_12`.
 6. Etiquete ese commit de `main`: `git tag -a vX.Y.Z -m "vX.Y.Z sha256:<12 hex>"`; envíela solo con la autorización explícita del propietario.
 7. Una etiqueta publicada nunca se mueve. Una versión publicada por error se queda, marcada con `"withdrawn": true` en el manifiesto (`spec-sync` nunca la ofrece).
@@ -160,6 +162,8 @@ Resumen de [`AGENTS.md`](./AGENTS.md):
 - `[fn:a03709]` template-verify.orchestrate
 - `[fn:2916ad]` clones.verify
 - `[fn:7ff8e9]` behaviour.compute
+- `[fn:13468e]` calls.fetch
+- `[fn:9a57ca]` runtime.verify
 
 ## Licencia
 

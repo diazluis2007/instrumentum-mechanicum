@@ -24,12 +24,13 @@ from instrumentum.tools.evals import run_evals
 from instrumentum.tools.ids import create_id
 from instrumentum.tools.lint import verify_lint
 from instrumentum.tools.runtests import run_tests
+from instrumentum.tools.runtime import trace_command, verify_runtime
 from instrumentum.tools.secrets import verify_secrets
 from instrumentum.tools.specsync import spec_sync
 from instrumentum.tools.verdict import emit_verdict
 
 USAGE = ("usage: instrumentum [--repo DIR] ORDER\n  orders: graph SUB…, check, run-tests [--junit F…] [--junit-out F], evals, lint, "
-         "secrets, verdict [--expect A,B], clones, catalog, id, spec-sync [--check], version")
+         "secrets, verdict [--expect A,B], clones, trace --out F -- CMD…, runtime --trace F, catalog, id, spec-sync [--check], version")
 L1_GATES = ("spec", "testing", "oracles", "hygiene", "releases")
 L2_GATES = ("trace", "flows")
 
@@ -52,14 +53,15 @@ def _gate_findings(project: Project, gate: str) -> list[Finding]:
         return check_releases(project)
     if gate == "trace":
         return check_tags(project) + check_effects(project) + check_granularity(project) + check_bindings(project)
-    return check_flows(project) + check_callers(project) + check_externals(project)
+    callers = [] if project.level() == "L3" else check_callers(project)  # at L3 rule 13 is the union judged by `runtime`
+    return check_flows(project) + callers + check_externals(project)
 
 
 # [fn:54fdb3] check.orchestrate: runs every static gate of the declared level, applies the debt list and prints one summary per gate
 #   type: governance · importance: high · effects: external · distinct_from: e0bd8c · verification: tests/test_l1.py · requirement: b0224f,6f21a9
 def orchestrate_check(project: Project) -> int:
     gates = L1_GATES + (L2_GATES if project.level() in ("L2", "L3") else ())
-    by_gate = apply_debt(project, {g: _gate_findings(project, g) for g in gates})
+    by_gate = apply_debt(project, {g: _gate_findings(project, g) for g in gates}, ("no-caller",) if project.level() == "L3" else ())
     print(f"debt: {len(project.debt())} items (rule 11)")
     rc = 0
     for g in gates:
@@ -92,6 +94,13 @@ def _reject_extra(order: str, args: list[str]) -> None:
         raise Usage(f"unexpected argument {extra[0]!r}")
 
 
+def _trace_arguments(args: list[str]) -> tuple[str, list[str]]:
+    """`--out FILE -- COMMAND…`."""
+    if len(args) < 4 or args[0] != "--out" or args[2] != "--":
+        raise Usage("trace needs --out FILE -- COMMAND …")
+    return args[1], args[3:]
+
+
 def _dispatch(order: str, args: list[str], root: Path) -> int:
     _reject_extra(order, args)
     if order == "version":
@@ -116,6 +125,14 @@ def _dispatch(order: str, args: list[str], root: Path) -> int:
         o = _options(args, ("--expect",))
         expect = [x for v in o["--expect"] for x in v.split(",") if x]
         return emit_verdict(project, sys.stdin.read(), expect)
+    if order == "trace":
+        out, command = _trace_arguments(args)
+        return trace_command(project, out, command)
+    if order == "runtime":
+        o = _options(args, ("--trace",))
+        if len(o["--trace"]) != 1:
+            raise Usage("runtime needs --trace FILE")
+        return verify_runtime(project, o["--trace"][0])
     if order == "clones":
         return verify_clones(project)
     if order == "catalog":

@@ -4,7 +4,7 @@
 
 ## Purpose
 
-`instrumentum` is the single toolset of [lex-mechanicum](https://github.com/diazluis2007/lex-mechanicum). One artifact (`instrumentum.pyz`), one configuration file (`instrumentum.json`) and the files of `templates/` give any project the gates of levels **L1** and **L2** (L3: `clones` since v0.3.0; until the runtime audit ships, a project at L3 provides the `runtime` summary with its own step) without writing governance code: no project needs its own scripts for traceability, graph, test budgets or verdict.
+`instrumentum` is the single toolset of [lex-mechanicum](https://github.com/diazluis2007/lex-mechanicum). One artifact (`instrumentum.pyz`), one configuration file (`instrumentum.json`) and the files of `templates/` give any project the gates of levels **L1**, **L2** and, for Python, **L3** (clones since v0.3.0, runtime audit since v0.4.0) without writing governance code: no project needs its own scripts for traceability, graph, test budgets or verdict.
 
 Python >= 3.11, standard library only. Third-party tools (ruff, shellcheck, gitleaks, …) are never installed or run by instrumentum: `scripts/verify` runs them in pinned containers and pipes their output to it.
 
@@ -42,6 +42,8 @@ python3 -m instrumentum [--repo DIR] ORDER
 | `id` | a new random 6-hex ID not present in the repository |
 | `spec-sync [--check]` | with network: newer releases of the base and of instrumentum (`--check` is the name the base gives it; it never writes) |
 | `clones` | L3: structural clones (rule 5b) and behavioural clones (5c, pure annotated Python functions on seeded inputs), minus the pairs of `## Allowed clones (rule 5)` |
+| `trace --out F -- CMD…` | L3: runs CMD (a Python test run) with a profiler that records, per test case, the calls into the project's Python functions (subprocesses included) |
+| `runtime --trace F` | L3: rule 13 with the observed callers added to the static ones, rule 14 (no mock of a project module in flow tests) and rule 15 (declared spans observed, no undeclared detour with effects) |
 | `version` | prints `instrumentum X.Y.Z` |
 
 Exit codes: `0` success, `1` failures found (for `spec-sync`: new releases), `2` invalid usage (including an argument the order does not define), invalid configuration or unreadable input.
@@ -64,9 +66,9 @@ The level comes from line 1 of `AGENTS.md` (`Level: Ln`); `check` runs only the 
 | `graph` | `scripts/verify` around `graph check` | L2 |
 | `evals` | `evals` | L2 |
 | `clones` | `clones` | L3 |
-| `runtime` | a project step (instrumentum does not produce it yet; planned for v0.4.0) | L3 |
+| `runtime` | `runtime` over the calls `trace` recorded during a second test run | L3 |
 
-`verdict` reports `VERIFIED (Ln)` only when every expected summary is present with zero failures and zero skips, and first prints the debt count and the planned requirements. A header without `Level` is L3: without the `runtime` summary (and `clones`, which `scripts/verify` runs at L3) the verdict is `UNVERIFIED (L3)` (ADR-9). Skipped tests print their blast radius (`[SKIP] …`).
+`verdict` reports `VERIFIED (Ln)` only when every expected summary is present with zero failures and zero skips, and first prints the debt count and the planned requirements. A header without `Level` is L3: without the `clones` and `runtime` summaries, which the template's `scripts/verify` runs at L3, the verdict is `UNVERIFIED (L3)` (ADR-9). Skipped tests print their blast radius (`[SKIP] …`).
 
 ## Configuration
 
@@ -77,7 +79,7 @@ Every key is optional; defaults are the standard grammar of the base. A typo is 
   "sources": ["src/**/*.py"],
   "tests": ["tests/**/test_*.py"],
   "docs": ["*.md", "docs/**/*.md"],
-  "tool": {"path": "tools/instrumentum.pyz", "sha256_12": "0123456789ab", "version": "0.3.0"}
+  "tool": {"path": "tools/instrumentum.pyz", "sha256_12": "0123456789ab", "version": "0.4.0"}
 }
 ```
 
@@ -87,7 +89,7 @@ The full schema, with the meaning of each key, is in [`docs/ARCHITECTURE.md`](./
 
 ```
 scripts/verify --prepare    # once, with network
-scripts/verify              # offline: ends in VERIFIED (L2) or UNVERIFIED (L2); also verifies evals/examples/minimal-l2 with the real images
+scripts/verify              # offline: ends in VERIFIED (L3) or UNVERIFIED (L3); also verifies evals/examples/minimal-l2 and minimal-l3 with the real images
 scripts/build               # reproducible instrumentum.pyz (default dist/instrumentum.pyz)
 scripts/build --check       # two builds must be byte-identical
 ```
@@ -106,7 +108,7 @@ Summary of [`AGENTS.md`](./AGENTS.md):
 1. On a branch: bump `VERSION` in `instrumentum/__init__.py` (a published version never changes) and update `CHANGELOG.md`.
 2. `scripts/build --out instrumentum.pyz`.
 3. Add the entry to `releases-manifest.json` with `sha256_12`, `breaking` and `migration_notes`.
-4. `scripts/verify` ends in `VERIFIED (L2)`; commit.
+4. `scripts/verify` ends in `VERIFIED (L3)`; commit.
 5. Merge into `main` (pull request, or fast-forward with the owner's authorization) and check that `git show main:instrumentum.pyz | sha256sum` starts with the new `sha256_12`.
 6. Tag that commit of `main`: `git tag -a vX.Y.Z -m "vX.Y.Z sha256:<12 hex>"`; push it only with the owner's explicit authorization.
 7. A published tag never moves. A release published by mistake stays, marked `"withdrawn": true` in the manifest (`spec-sync` never offers it).
@@ -160,6 +162,8 @@ Summary of [`AGENTS.md`](./AGENTS.md):
 - `[fn:a03709]` template-verify.orchestrate
 - `[fn:2916ad]` clones.verify
 - `[fn:7ff8e9]` behaviour.compute
+- `[fn:13468e]` calls.fetch
+- `[fn:9a57ca]` runtime.verify
 
 ## License
 

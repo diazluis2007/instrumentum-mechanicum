@@ -60,6 +60,8 @@ Failure line (stderr): `[FAIL] [rule R] OBJECT: expected E; observed O; action: 
 | `id` | a new random 6-hex ID not present in the repository |
 | `spec-sync [--check]` | with network: newer releases of the base and of instrumentum; rc 1 new, 0 up to date, 2 unreadable; `--check` (the base's name, rule 23) changes nothing; a withdrawn release is reported as ignored |
 | `clones` | L3 clone gates (ADR-10): structural clones of Python and shell units (rule 5b) and behavioural clones of pure annotated Python functions run on seeded inputs (rule 5c), minus the verifier's `## Allowed clones (rule 5)` and `clone A~B` debt; prints `clones: N pure functions not probed (no annotations)` when N > 0; summary `clones`. It imports the probed modules in a subprocess: run it offline in the verification container |
+| `trace --out F -- CMD…` | L3 (ADR-11): runs CMD with a temporary `sitecustomize` that installs a profiler in every Python process of the run; appends to F one JSON line `{"caller", "callee", "test", "case"}` per distinct call into a function of the Python `sources`; returns CMD's exit code |
+| `runtime --trace F` | L3: rule 13 (static callers plus observed production callers), rule 14 (`patch`, `patch.object`, `patch.dict` of a project module in a flow's test file), rule 15 (each unconditional declared span observed in the flow's test file; in the test cases that observed all its unconditional spans, no undeclared call from the flow to a capability with effects write, external or irreversible); summary `runtime` |
 | `version` | prints `instrumentum X.Y.Z` |
 
 ### Gates, summaries and levels
@@ -81,11 +83,11 @@ The level is read from line 1 of the agents document (`Level: Ln`; absent means 
 | `graph` | `scripts/verify` around `graph check` | L2 | R16–R20 |
 | `evals` | `evals` | L2 | R21 |
 | `clones` | `clones` | L3 | R5b–5c |
-| `runtime` | a project step (not provided by instrumentum yet) | L3 | R13–15 at run time |
+| `runtime` | `runtime --trace F` | L3 | R13 (static and observed callers), R14 (mocks only at external boundaries), R15 (span audit) |
 
 Rule 11 (debt) is applied to the findings of every gate of `check` before printing; stale debt items are reported in the summary of the gate that owns their kind (`hygiene` for `[rule N] object` entries).
 
-`verdict` with no `--expect` expects, for L1: `spec, testing, oracles, hygiene, releases, tests, lint, secrets`; for L2 also `trace, flows, graph, evals`; plus every name of `verify.extra_summaries` in the configuration. A missing expected summary counts as one failure (`NAME (no summary: the gate did not finish)`). Output: one `[FAIL] NAME: F failures, S skips` line per non-green summary on stderr, then `summary: N checks OK · F failures · S skips` and `VERIFIED (Ln)` or `UNVERIFIED (Ln)`; rc 0 only when verified. At L3 (declared, or a header without `Level`) it also expects `clones` and `runtime`; while instrumentum does not produce them a missing one reads `NAME (no summary: not provided by instrumentum X.Y.Z; add a project step that prints it, or declare L2)` (ADR-9, `36391d`).
+`verdict` with no `--expect` expects, for L1: `spec, testing, oracles, hygiene, releases, tests, lint, secrets`; for L2 also `trace, flows, graph, evals`; plus every name of `verify.extra_summaries` in the configuration. A missing expected summary counts as one failure (`NAME (no summary: the gate did not finish)`). Output: one `[FAIL] NAME: F failures, S skips` line per non-green summary on stderr, then `summary: N checks OK · F failures · S skips` and `VERIFIED (Ln)` or `UNVERIFIED (Ln)`; rc 0 only when verified. At L3 (declared, or a header without `Level`) it also expects `clones` and `runtime`; a missing one reads `NAME (no summary: an L3 gate; run it as templates/scripts/verify does at L3, or declare L2)` (ADR-9, `36391d`). At L3 `check` leaves the static part of rule 13 (callers) to `runtime`, which reports the union of static and observed callers (ADR-11).
 
 ## Configuration (`instrumentum.json`, at the root)
 
@@ -221,16 +223,16 @@ Each flow lists, in `spans`, the expected call edges (`->?` = conditional); the 
 `instrumentum graph` and compared by rules 12–13.
 
 [fl:af28e7] repo.check_flow: instrumentum check → one summary per gate of the declared level
-  trigger: instrumentum check · spans: e0bd8c -> 52fef0, e0bd8c -> 9a848b, 9a848b -> 52fef0, 9a848b -> 7aad7d, 9a848b -> 3ff7fa, 9a848b -> 1714dc, 9a848b -> 234f83, e0bd8c -> 54fdb3, 54fdb3 -> 47d792, 54fdb3 -> 2b94ae, 2b94ae -> 776bf2, 54fdb3 -> 29bef4, 54fdb3 -> b3774a, 54fdb3 -> 6cce23, 54fdb3 -> 74f970, 54fdb3 -> e737d8, 54fdb3 -> 5360bc, 54fdb3 -> 52581e, 54fdb3 -> 9680c5, 54fdb3 ->? 5b4580, 54fdb3 ->? 41c54f, 41c54f ->? a4c1f7, 41c54f ->? ad7c8d, 54fdb3 ->? 24c9b9, 54fdb3 ->? c9dfbf, c9dfbf -> e5766f, 54fdb3 ->? 7614bf, 54fdb3 ->? 5e0a77, 5e0a77 -> a6c18b, 5e0a77 -> e8282b, 54fdb3 ->? fd6108, 54fdb3 -> a04471, 54fdb3 -> 566a5e · output: debt line and summaries spec, testing, oracles, hygiene, releases (and trace, flows from L2); rc 1 on any failure · verification: tests/test_l1.py · requirement: b0224f,05f2c7,0ca988,dc5a17,0cda1c,3cb694,3ebf26,c37db9,3ef31f,4138e4,5e12bf,67771c,6a3885,6f21a9,740ad9,755ab7,050c63,03438d
+  trigger: instrumentum check · spans: e0bd8c -> 52fef0, e0bd8c -> 9a848b, 9a848b -> 7aad7d, 9a848b ->? 3ff7fa, 9a848b -> 1714dc, 9a848b -> 234f83, e0bd8c -> 54fdb3, 54fdb3 -> 47d792, 54fdb3 -> 2b94ae, 2b94ae -> 776bf2, 54fdb3 -> 29bef4, 54fdb3 -> b3774a, 54fdb3 -> 6cce23, 54fdb3 -> 74f970, 54fdb3 -> e737d8, 54fdb3 -> 5360bc, 54fdb3 -> 52581e, 54fdb3 -> 9680c5, 54fdb3 ->? 5b4580, 54fdb3 ->? 41c54f, 41c54f ->? a4c1f7, 41c54f ->? ad7c8d, 54fdb3 ->? 24c9b9, 54fdb3 ->? c9dfbf, c9dfbf -> e5766f, 54fdb3 ->? 7614bf, 54fdb3 ->? 5e0a77, 5e0a77 -> a6c18b, 5e0a77 ->? e8282b, 54fdb3 ->? fd6108, 54fdb3 -> a04471, 54fdb3 -> 566a5e · output: debt line and summaries spec, testing, oracles, hygiene, releases (and trace, flows from L2); rc 1 on any failure · verification: tests/test_l1.py · requirement: b0224f,05f2c7,0ca988,dc5a17,0cda1c,3cb694,3ebf26,c37db9,3ef31f,4138e4,5e12bf,67771c,6a3885,6f21a9,740ad9,755ab7,050c63,03438d
 
 [fl:e9ed6c] graph.check_flow: instrumentum graph check → failures by rule or rc 0
-  trigger: instrumentum graph check · spans: e0bd8c -> 8a98f8, 8a98f8 -> 1830e1, 1830e1 -> 52fef0, 8a98f8 -> 3b8201, 8a98f8 ->? 58634a, 8a98f8 ->? e5766f, e5766f -> 9a848b, 8a98f8 -> 940a3f, 940a3f -> b45b46, 8a98f8 -> 5f655f, 5f655f -> 4418ec, 5f655f -> 68eef7, 5f655f -> 611cda · output: «graph: N nodes, N edges; N failures» and failures of rules 16, 17, 20 · verification: tests/test_graph.py · requirement: 001843
+  trigger: instrumentum graph check · spans: e0bd8c -> 8a98f8, 8a98f8 -> 1830e1, 1830e1 -> 52fef0, 8a98f8 -> 3b8201, 8a98f8 ->? 58634a, 8a98f8 ->? e5766f, e5766f -> 9a848b, 8a98f8 -> 940a3f, 940a3f -> b45b46, 8a98f8 -> 5f655f, 5f655f ->? 4418ec, 5f655f ->? 68eef7, 5f655f -> 611cda · output: «graph: N nodes, N edges; N failures» and failures of rules 16, 17, 20 · verification: tests/test_graph.py · requirement: 001843
 
 [fl:7a79a8] graph.query_flow: instrumentum graph neighbors or summary → bounded neighbors or counts
   trigger: instrumentum graph neighbors --id ID · spans: e0bd8c -> 8a98f8, 8a98f8 -> 3b8201, 8a98f8 ->? e5766f, 8a98f8 -> 7496b9, 8a98f8 ->? 84305b · output: neighbors with a truncation notice, or rc other than 0 on invalid input · verification: tests/test_graph.py · requirement: 001843
 
 [fl:c6b8b1] graph.mutate_flow: instrumentum graph add-node, add-edge or remove → canonical stored layer written atomically
-  trigger: instrumentum graph add-node · spans: e0bd8c -> 8a98f8, 8a98f8 -> 3b8201, 8a98f8 ->? 8c665b, 8a98f8 ->? 8dcbcc, 8a98f8 ->? 93b755, 8c665b -> 4c9864, 4c9864 -> b45b46, b45b46 -> 4418ec · output: canonical file, or rc 1 without writing · verification: tests/test_graph.py · requirement: 001843
+  trigger: instrumentum graph add-node · spans: e0bd8c -> 8a98f8, 8a98f8 -> 3b8201, 8a98f8 ->? 8c665b, 8a98f8 ->? 8dcbcc, 8a98f8 ->? 93b755, 8c665b -> 4c9864, 8dcbcc ->? 4c9864, 93b755 ->? 4c9864, 4c9864 -> b45b46, b45b46 -> 4418ec · output: canonical file, or rc 1 without writing · verification: tests/test_graph.py · requirement: 001843
 
 [fl:57515f] tests.judge_flow: instrumentum run-tests → test outcome from JUnit XML
   trigger: instrumentum run-tests · spans: e0bd8c -> e12f20, e12f20 -> 566a5e · output: == SUMMARY tests …; rc 1 with failures, slow tests or skips; rc 2 on unreadable XML · verification: tests/test_tools.py · requirement: 1341c2
@@ -246,6 +248,9 @@ Each flow lists, in `spans`, the expected call edges (`->?` = conditional); the 
 
 [fl:eab918] clones.find_flow: instrumentum clones → structural and behavioural clone pairs the verifier did not allow
   trigger: instrumentum clones · spans: e0bd8c -> 2916ad, 2916ad -> 7ff8e9, 2916ad -> 566a5e · output: == SUMMARY clones … with one failure per clone pair · verification: tests/test_clones.py · requirement: d2a46b,d33e7f
+
+[fl:30a44a] runtime.audit_flow: instrumentum trace, then instrumentum runtime → rules 13–15 judged on the observed calls
+  trigger: instrumentum runtime · spans: e0bd8c ->? 13468e, e0bd8c ->? 9a57ca, e0bd8c ->? 54fdb3, 9a57ca -> 5e0a77, 9a57ca -> 566a5e · output: == SUMMARY runtime … with one failure per missing caller, internal mock, unobserved span or detour (at L3 `check` leaves rule 13 callers to it) · verification: tests/test_runtime.py · requirement: d7f589,0f8b85
 
 [fl:6419c7] repo.inspect_flow: instrumentum catalog, id or spec-sync → generated catalog, a new ID or newer releases
   trigger: instrumentum catalog · spans: e0bd8c ->? cd41c6, e0bd8c ->? 39b13d, e0bd8c ->? d82b68 · output: Markdown on stdout, one ID, or release lines with rc 1/0/2 · verification: tests/test_tools.py · requirement: 78d687,7a6fa3,9b5d30

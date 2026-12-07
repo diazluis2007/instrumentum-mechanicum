@@ -15,9 +15,10 @@ def _stale(entry: str, observed: str) -> Finding:
 
 # [fn:a04471] debt.verify: hides the findings named by the debt list and reports the entries that match nothing (rule 11)
 #   type: governance · importance: high · effects: none · distinct_from: 776bf2 · verification: tests/test_trace.py · requirement: 6f21a9
-def apply_debt(project: Project, by_gate: dict[str, list[Finding]]) -> dict[str, list[Finding]]:
-    """Filters each gate's findings; stale plain entries are reported in the gate that owns their kind, when it ran."""
-    entries = [e for e in project.debt() if e.kind in PLAIN_OWNERS]
+def apply_debt(project: Project, by_gate: dict[str, list[Finding]], skip: tuple[str, ...] = ()) -> dict[str, list[Finding]]:
+    """Filters each gate's findings; stale plain entries are reported in the gate that owns their kind, when it ran.
+    Kinds in `skip` belong to another order (at L3, `no-caller` is judged by `runtime`)."""
+    entries = [e for e in project.debt() if e.kind in PLAIN_OWNERS and e.kind not in skip]
     used: set[int] = set()
     out: dict[str, list[Finding]] = {}
     for gate, findings in by_gate.items():

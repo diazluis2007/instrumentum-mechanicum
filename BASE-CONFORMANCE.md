@@ -1,11 +1,11 @@
-Mandatory-Base: v1.1.0 | Repo: https://github.com/diazluis2007/lex-mechanicum.git | Profile: Library / SDK / CLI | Modules: S | Level: L2 | SHA256: 7db715160600
+Mandatory-Base: v1.1.0 | Repo: https://github.com/diazluis2007/lex-mechanicum.git | Profile: Library / SDK / CLI | Modules: S | Level: L3 | SHA256: 7db715160600
 
 # Base conformance (`BASE-CONFORMANCE.md`)
 
 - **Enforced version:** lex-mechanicum `v1.1.0` (SHA256 `7db715160600`), identical copy of the annotated tag `v1.1.0` in `docs/base-spec/BASE-TECHNICAL-SPECIFICATION.md`.
 - **Base repository:** `https://github.com/diazluis2007/lex-mechanicum.git`
 - **Profile and modules:** Library / SDK / CLI · S.
-- **Declared level (§0.8):** L2 (ADR-6; it only goes up, lowering it requires an ADR).
+- **Declared level (§0.8):** L3 (ADR-11; it only goes up, lowering it requires an ADR).
 - **Hermetic, offline verification in one command:** `scripts/verify` (with network, once: `scripts/verify --prepare`).
 - **Golden validation (rule 21):** `evals/`, run by `instrumentum evals` inside `scripts/verify`.
 - **Discovery of base releases (rule 23):** `python3 -m instrumentum spec-sync`, with network and outside verification; it writes nothing.
@@ -36,8 +36,8 @@ Mandatory-Base: v1.1.0 | Repo: https://github.com/diazluis2007/lex-mechanicum.gi
 | G-TRACE | M1, M2, R1–4, R6–11 | L2 | `check` → `trace` (`5b4580`, `41c54f`, `24c9b9`, `c9dfbf`) with the debt ratchet (`a04471`, `776bf2`); `catalog` (`cd41c6`) | active |
 | G-GRAPH | M9, M13, R16–20 | L2 | `instrumentum graph check` on the own graph (`8a98f8`) | active |
 | G-EVAL | Phase 8, R21 | L2 | `instrumentum evals` (`1967f5`): 4 golden scenarios and 7 invariants; the example repository verified end to end with the real images (`b76f7e`, summary `example`) | active |
-| G-CLONE | M2, R5 | L2 / L3 | 5a: unique `object.verb` (`5b4580`); 5b–5c: `instrumentum clones` (`2916ad`, `7ff8e9`), run by `scripts/verify` although this repository declares L2 | active |
-| G-FLOW | M5, M13, R12–15 | L2 / L3 | static: `check` → `flows` (`7614bf`, `5e0a77`); runtime and span audit planned (`d7f589`) | static active, runtime pending (L3) |
+| G-CLONE | M2, R5 | L2 / L3 | 5a: unique `object.verb` (`5b4580`); 5b–5c: `instrumentum clones` (`2916ad`, `7ff8e9`) | active |
+| G-FLOW | M5, M13, R12–15 | L2 / L3 | static: `check` → `flows` (`7614bf`); runtime: `trace` (`13468e`) over a second test run and `runtime` (`9a57ca`): callers (static `5e0a77` plus observed), boundary-only mocks, span audit | active |
 
 ## Core commandments (M1–M16)
 
@@ -66,7 +66,7 @@ Mandatory-Base: v1.1.0 | Repo: https://github.com/diazluis2007/lex-mechanicum.gi
 
 ## Allowed clones (rule 5)
 
-- `scripts/verify:verify, templates/scripts/verify:verify`: the template is this repository's own verification script with the build step replaced by the pinned artifact; both stay in step on purpose (`be7b3e` checks the example's copy).
+None.
 
 ## Base release evaluation log
 
@@ -77,5 +77,5 @@ Mandatory-Base: v1.1.0 | Repo: https://github.com/diazluis2007/lex-mechanicum.gi
 ## Not verified yet
 
 - JavaScript/TypeScript and Go adapters (planned `cabfdf`).
-- Runtime reachability and span audit (rules 13–15 at run time, planned `d7f589`, v0.4.0) and mutation reports (`d52240`).
+- Mutation reports (`d52240`). Rules 13–15 at run time cover the Python code only: the shell units (`scripts/verify`, templates) are audited statically.
 - Rule 5c probes only annotated pure functions: 10 of this repository are not probed (reported by `clones`).

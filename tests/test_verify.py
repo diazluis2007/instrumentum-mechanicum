@@ -45,7 +45,7 @@ exit 0
 HOST_STEPS_LINE = "HOST_STEPS=(\"echo '== SUMMARY evals: 1 OK, 0 FAIL, 0 SKIP =='\" \"echo '== SUMMARY real: 1 OK, 0 FAIL, 0 SKIP =='\")"
 CONTAINER_STEPS_LINE = "CONTAINER_STEPS=(\"echo '== SUMMARY inner: 1 OK, 0 FAIL, 0 SKIP =='\")"
 EXPECTED_NAMES = ["spec", "testing", "oracles", "hygiene", "releases", "tests", "lint", "secrets",
-                  "trace", "flows", "graph", "evals", "build", "example", "clones"]
+                  "trace", "flows", "graph", "evals", "build", "example", "clones", "runtime"]
 GREEN = "== SUMMARY {}: 1 OK, 0 FAIL, 0 SKIP ==\n"
 
 
@@ -220,6 +220,34 @@ class TemplateLevelThreeTest(unittest.TestCase):
         subprocess.run(["bash", "scripts/verify"], cwd=repo, env=env, capture_output=True, text=True, check=False)
         self.assertTrue(any(line.endswith(" clones") for line in log.read_text(encoding="utf-8").splitlines()),
                         msg=log.read_text(encoding="utf-8"))
+
+
+class LevelThreeExampleTest(unittest.TestCase):
+    def test_template_runs_the_runtime_gates_at_l3(self):
+        # req: 33a316
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        repo, bindir, log = Path(tmp.name) / "proj", Path(tmp.name) / "bin", Path(tmp.name) / "podman.log"
+        (repo / "scripts").mkdir(parents=True)
+        bindir.mkdir()
+        log.write_text("", encoding="utf-8")
+        shutil.copy(EXAMPLE.parent / "minimal-l3/AGENTS.md", repo / "AGENTS.md")
+        shutil.copy(ROOT / "templates/scripts/verify", repo / "scripts/verify")
+        (bindir / "podman").write_text(HOST_PODMAN, encoding="utf-8")
+        (bindir / "podman").chmod(0o755)
+        env = {**os.environ, "PATH": f"{bindir}:{os.environ['PATH']}", "PODMAN_LOG": str(log), "INSTRUMENTUM_ROOT": str(ROOT)}
+        subprocess.run(["bash", "scripts/verify"], cwd=repo, env=env, capture_output=True, text=True, check=False)
+        calls = log.read_text(encoding="utf-8")
+        self.assertIn(" trace --out ", calls)
+        self.assertIn(" runtime --trace ", calls)
+
+    def test_l3_example_is_built_from_templates(self):
+        # req: 33a316
+        l3 = EXAMPLE.parent / "minimal-l3"
+        example = without_assignments((l3 / "scripts/verify").read_text(encoding="utf-8"))
+        template = without_assignments((ROOT / "templates/scripts/verify").read_text(encoding="utf-8"))
+        self.assertEqual(example, template)
+        self.assertEqual(support.header("L3").rsplit("|", 1)[0], (l3 / "AGENTS.md").read_text(encoding="utf-8").splitlines()[0].rsplit("|", 1)[0])
 
 
 HOOK_PODMAN = """#!/bin/sh

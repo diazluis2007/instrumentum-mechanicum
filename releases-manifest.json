@@ -1,7 +1,16 @@
 {
   "schema_version": "1.0",
-  "latest_version": "0.2.0",
+  "latest_version": "0.3.0",
   "releases": [
+    {
+      "version": "0.3.0",
+      "tag": "v0.3.0",
+      "released_at": "2026-12-07",
+      "breaking": false,
+      "sha256_12": "9d3bfbeaf5de",
+      "summary": "L3 clone gates (ADR-10): the clones order detects structural clones of Python and shell units (rule 5b, normalized AST shingles, MinHash candidates, exact Jaccard ≥ 0.85) and behavioural clones of pure annotated Python functions run on boundary plus 100 seeded inputs (rule 5c), minus the verifier's «## Allowed clones (rule 5)»; the template's scripts/verify runs it at L3.",
+      "migration_notes": "Replace tools/instrumentum.pyz and its sha256_12/version. At L3: copy the new templates/scripts/verify (it runs clones), add «## Allowed clones (rule 5)» to BASE-CONFORMANCE.md for pairs kept on purpose and `clone A~B` debt for clones present at adoption; the runtime summary is still a project step until v0.4.0. L1/L2 projects can run `instrumentum clones` voluntarily."
+    },
     {
       "version": "0.2.0",
       "tag": "v0.2.0",

@@ -74,7 +74,7 @@ Every key is optional; defaults are the standard grammar of the base. A typo is 
   "sources": ["src/**/*.py"],
   "tests": ["tests/**/test_*.py"],
   "docs": ["*.md", "docs/**/*.md"],
-  "tool": {"path": "tools/instrumentum.pyz", "sha256_12": "0123456789ab", "version": "0.1.2"}
+  "tool": {"path": "tools/instrumentum.pyz", "sha256_12": "0123456789ab", "version": "0.1.3"}
 }
 ```
 
@@ -104,8 +104,9 @@ Summary of [`AGENTS.md`](./AGENTS.md):
 2. `scripts/build --out instrumentum.pyz`.
 3. Add the entry to `releases-manifest.json` with `sha256_12`, `breaking` and `migration_notes`.
 4. `scripts/verify` ends in `VERIFIED (L2)`; commit.
-5. Tag: `git tag -a vX.Y.Z -m "vX.Y.Z sha256:<12 hex>"`.
-6. Push branch and tag only with the owner's explicit authorization. A published tag never moves.
+5. Merge into `main` (pull request, or fast-forward with the owner's authorization) and check that `git show main:instrumentum.pyz | sha256sum` starts with the new `sha256_12`.
+6. Tag that commit of `main`: `git tag -a vX.Y.Z -m "vX.Y.Z sha256:<12 hex>"`; push it only with the owner's explicit authorization.
+7. A published tag never moves. A release published by mistake stays, marked `"withdrawn": true` in the manifest (`spec-sync` never offers it).
 
 ## High-importance capabilities (rule 4)
 

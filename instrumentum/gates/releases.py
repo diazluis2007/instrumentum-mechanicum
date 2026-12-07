@@ -122,6 +122,13 @@ def _tag_findings(project: Project, cfg: dict, manifest: dict[str, dict]) -> lis
     return out
 
 
+def _withdrawn_findings(cfg: dict, manifest: dict[str, dict]) -> list[Finding]:
+    """`withdrawn`, when present, is a boolean (a withdrawn release keeps its tag: a published tag never moves)."""
+    name = cfg.get("manifest", MANIFEST)
+    return [Finding("23", f"{name} {tag}", "withdrawn as true or false", repr(e["withdrawn"])[:40], "write a boolean")
+            for tag, e in manifest.items() if "withdrawn" in e and not isinstance(e["withdrawn"], bool)]
+
+
 def _version_findings(project: Project, cfg: dict, manifest: dict[str, dict]) -> list[Finding]:
     rel, pattern = cfg.get("version_file"), cfg.get("version_pattern")
     if not rel or not pattern:
@@ -136,8 +143,10 @@ def _version_findings(project: Project, cfg: dict, manifest: dict[str, dict]) ->
     listed = manifest.get(f"v{version}")
     if listed is None:
         return []
-    built = _artifact_now(project, cfg)
     obj = f"{rel} version {version}"
+    if listed.get("withdrawn") is True:
+        return [Finding("23", obj, "a current version that is not withdrawn", "withdrawn in the manifest", "bump the version")]
+    built = _artifact_now(project, cfg)
     if isinstance(built, str):
         return [Finding("23", obj, "the artifact of the working tree", built, "fix the artifact or the build command")]
     if built is not None and _sha12(built) != listed.get("sha256_12"):
@@ -146,7 +155,7 @@ def _version_findings(project: Project, cfg: dict, manifest: dict[str, dict]) ->
 
 
 # [fn:9680c5] releases.verify: local tags, the artifact at each tag and the current version agree with the releases manifest (rule 23)
-#   type: governance · importance: high · effects: external · distinct_from: - · verification: tests/test_git_gates.py · requirement: 3ef31f
+#   type: governance · importance: high · effects: external · distinct_from: - · verification: tests/test_git_gates.py · requirement: 3ef31f,0a68e3
 def check_releases(project: Project) -> list[Finding]:
     cfg = project.cfg["releases"]
     if cfg is None:
@@ -154,4 +163,4 @@ def check_releases(project: Project) -> list[Finding]:
     manifest = _read_manifest(project, cfg.get("manifest", MANIFEST))
     if manifest is None:
         return [Finding("23", cfg.get("manifest", MANIFEST), "JSON with releases[].tag", "unreadable", "fix it")]
-    return _tag_findings(project, cfg, manifest) + _version_findings(project, cfg, manifest)
+    return _tag_findings(project, cfg, manifest) + _withdrawn_findings(cfg, manifest) + _version_findings(project, cfg, manifest)

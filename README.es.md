@@ -74,7 +74,7 @@ Cada clave es opcional; los valores por defecto son la gramática estándar de l
   "sources": ["src/**/*.py"],
   "tests": ["tests/**/test_*.py"],
   "docs": ["*.md", "docs/**/*.md"],
-  "tool": {"path": "tools/instrumentum.pyz", "sha256_12": "0123456789ab", "version": "0.1.2"}
+  "tool": {"path": "tools/instrumentum.pyz", "sha256_12": "0123456789ab", "version": "0.1.3"}
 }
 ```
 
@@ -104,8 +104,9 @@ Resumen de [`AGENTS.md`](./AGENTS.md):
 2. `scripts/build --out instrumentum.pyz`.
 3. Añada la entrada a `releases-manifest.json` con `sha256_12`, `breaking` y `migration_notes`.
 4. `scripts/verify` termina en `VERIFIED (L2)`; haga commit.
-5. Etiquete: `git tag -a vX.Y.Z -m "vX.Y.Z sha256:<12 hex>"`.
-6. Envíe la rama y la etiqueta solo con la autorización explícita del propietario. Una etiqueta publicada nunca se mueve.
+5. Integre en `main` (pull request, o avance rápido con autorización del propietario) y compruebe que `git show main:instrumentum.pyz | sha256sum` empieza por el nuevo `sha256_12`.
+6. Etiquete ese commit de `main`: `git tag -a vX.Y.Z -m "vX.Y.Z sha256:<12 hex>"`; envíela solo con la autorización explícita del propietario.
+7. Una etiqueta publicada nunca se mueve. Una versión publicada por error se queda, marcada con `"withdrawn": true` en el manifiesto (`spec-sync` nunca la ofrece).
 
 ## Capacidades de alta importancia (regla 4)
 

@@ -17,11 +17,11 @@ One section per element: **Current state** (read from the system) and at most th
 
 ### Gates and tools (instrumentum/gates/, instrumentum/tools/, instrumentum/cli.py)
 
-**Current state:** `check` runs the L1 gates (spec, testing with cases without assertions, oracles, hygiene with expired flags O6, releases) and the L2 gates (trace, flows) with the debt ratchet; `run-tests` judges JUnit XML; `evals`, `lint` (citation lines are not commented-out code), `secrets`, `verdict`, `catalog`, `id` and `spec-sync [--check]`; an argument an order does not define is a usage error.
+**Current state:** `check` runs the L1 gates (spec, testing with cases without assertions, oracles, hygiene with expired flags O6, releases) and the L2 gates (trace, flows) with the debt ratchet; `run-tests` judges JUnit XML; `evals`, `lint` (citation lines are not commented-out code), `secrets`, `verdict`, `catalog`, `id` and `spec-sync [--check]` (never offering a withdrawn release); an argument an order does not define is a usage error.
 **Latest changes:**
+- 2026-12-07 · added: `upstream.fetch` (`d82b68`) skips manifest entries marked `"withdrawn": true` and `releases.verify` (`9680c5`) rejects a non-boolean `withdrawn` and a withdrawn current version (`0a68e3`).
 - 2026-12-07 · fixed: `lint.verify` (`d0e49c`) no longer counts ruff `ERA001` on a requirement or flow citation line (`dfd56e`, ADR-8); `cli.orchestrate` (`e0bd8c`) rejects arguments an order does not define and accepts `spec-sync --check`, the base's name (`e62a42`).
 - 2026-12-07 · fixed: `cli.orchestrate` (`e0bd8c`) takes every value after an option, so `run-tests --junit A.xml B.xml` (a glob) works as documented (`1341c2`).
-- 2026-12-07 · changed: `evals.orchestrate` (`1967f5`) runs golden scenarios against the project's program with `evals.command` (`ab18fe`).
 
 ### Build, verification and templates (scripts/, tools/, templates/)
 
@@ -42,8 +42,8 @@ One section per element: **Current state** (read from the system) and at most th
 
 **Current state:** adoption of lex-mechanicum v1.1.0 at L2; contract and configuration schema in `docs/ARCHITECTURE.md`; requirements and ADR-1 to ADR-8; generic migration guide from per-project governance; MIT license.
 **Latest changes:**
-- 2026-12-07 · changed: release v0.1.2; the tag `v0.1.1`, published by mistake on the commit of 0.1.0, stays listed in `releases-manifest.json` as not a release; ADR-8; the `ERA001` debt entries are gone; M15 states how it is met; the overviews give the download command, `spec-sync [--check]` and the `main` branch.
+- 2026-12-07 · changed: release v0.1.3; `v0.1.1`, published by mistake on the commit of 0.1.0, is withdrawn in `releases-manifest.json`; the publishing steps tag the merged commit of `main`.
+- 2026-12-07 · changed: release v0.1.2; ADR-8; the `ERA001` debt entries are gone; M15 states how it is met; the overviews give the download command, `spec-sync [--check]` and the `main` branch.
 - 2026-12-07 · added: `templates/README.es.md`, the Spanish adoption guide, linked from both overviews; the guide gains the shell JUnit template and the link to the migration guide (ADR-4 amended).
-- 2026-12-07 · added: first version of every document.
 
 Retired elements: none.

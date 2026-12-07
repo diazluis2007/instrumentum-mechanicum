@@ -69,6 +69,9 @@ def _sync_remote(remote: str, current: str, logged: set[str], filename: str, log
             tag = tag_of[str(r["version"])]
             if _version(v) <= _version(current) or v in logged:
                 continue
+            if r.get("withdrawn") is True:
+                lines.append(f"{prefix}spec-sync: ignored v{v}: withdrawn in releases-manifest.json")
+                continue
             if tag not in published:
                 lines.append(f"{prefix}spec-sync: ignored v{v}: tag {tag} is not published")
                 continue
@@ -83,8 +86,8 @@ def _sync_remote(remote: str, current: str, logged: set[str], filename: str, log
     return 0, [*lines, f"{prefix}spec-sync: up to date with v{current} (newer releases already evaluated and logged: {skipped})"]
 
 
-# [fn:d82b68] upstream.fetch: fetches, with network, the newer releases of the base and of instrumentum whose tag, manifest and sha256 agree
-#   type: governance · importance: medium · effects: external · distinct_from: - · verification: tests/test_evals_sync.py · requirement: 9b5d30
+# [fn:d82b68] upstream.fetch: fetches, with network, the newer releases of the base and of instrumentum whose tag, manifest and sha256 agree, never a withdrawn one
+#   type: governance · importance: medium · effects: external · distinct_from: - · verification: tests/test_evals_sync.py · requirement: 9b5d30,0a68e3
 def spec_sync(project: Project) -> tuple[int, list[str]]:
     head = project.header()
     if not head:

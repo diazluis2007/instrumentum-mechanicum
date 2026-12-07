@@ -16,7 +16,7 @@ Mandatory-Base: v1.1.0 | Repo: https://github.com/diazluis2007/lex-mechanicum.gi
 6. **Own graph with the tool:** `docs/project-graph.jsonl` only changes through `instrumentum graph add-node|add-edge|remove`, in the same commit as its motive.
 7. **Own branch** from `main`; never push, merge into `main` or push tags without the owner's explicit authorization; never force push; a published tag never moves. Without a git identity, set `GIT_AUTHOR_*`/`GIT_COMMITTER_*` per commit.
 8. **Ephemeral rootless containers** for everything that runs code: `--userns=keep-id --cap-drop=ALL --security-opt=no-new-privileges --read-only --tmpfs /tmp --network none -v "$PWD:/w:ro"`. With a remote podman, mounted temporary directories live under the repository and in `.gitignore` (`.tmp/`). Nothing is installed on the host. Secrets never in files or output.
-9. **Releases:** bump `VERSION` in `instrumentum/__init__.py`, build with `scripts/build`, add the entry (`sha256_12`, `breaking`, `migration_notes`) to `releases-manifest.json`, and tag `vX.Y.Z` annotated with `vX.Y.Z sha256:<12 hex>`.
+9. **Releases:** bump `VERSION` in `instrumentum/__init__.py`, build with `scripts/build`, add the entry (`sha256_12`, `breaking`, `migration_notes`) to `releases-manifest.json`, merge into `main`, and tag that commit of `main` `vX.Y.Z` annotated with `vX.Y.Z sha256:<12 hex>`; a release published by mistake is marked `"withdrawn": true`, never moved.
 10. **Release discovery:** `instrumentum spec-sync` (with network, outside verification); each new base release is logged in `BASE-CONFORMANCE.md` after the 4 gates of §16.2.
 
 ## Where each thing lives

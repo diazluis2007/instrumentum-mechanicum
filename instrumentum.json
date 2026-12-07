@@ -1,0 +1,14 @@
+{
+  "sources": ["instrumentum/**/*.py", "scripts/build", "scripts/verify", "templates/test/junit.sh", "templates/scripts/verify"],
+  "hooks": ["junit_case", "junit_write"],
+  "docs": ["docs/*.md"],
+  "tests": ["tests/test_*.py"],
+  "documents": {
+    "overview": ["README.md", "README.es.md"],
+    "required": ["README.md", "README.es.md", "LICENSE", "CHANGELOG.md", "docs/MIGRATION.md", "releases-manifest.json"]
+  },
+  "releases": {"manifest": "releases-manifest.json", "artifact": "instrumentum.pyz",
+               "version_file": "instrumentum/__init__.py", "version_pattern": "VERSION = \"(\\d+\\.\\d+\\.\\d+)\""},
+  "rules": {"effects": {"python": true, "shell": true}},
+  "verify": {"extra_summaries": ["build"]}
+}

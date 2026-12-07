@@ -1,7 +1,16 @@
 {
   "schema_version": "1.0",
-  "latest_version": "0.1.2",
+  "latest_version": "0.1.3",
   "releases": [
+    {
+      "version": "0.1.3",
+      "tag": "v0.1.3",
+      "released_at": "2026-12-07",
+      "breaking": false,
+      "sha256_12": "4c80609a9a97",
+      "summary": "A releases manifest can withdraw a published release with \"withdrawn\": true: spec-sync never offers it, check still verifies its tag and artifact and rejects a withdrawn current version or a non-boolean value (0a68e3). v0.1.1 is withdrawn.",
+      "migration_notes": "Replace tools/instrumentum.pyz and its sha256_12/version in instrumentum.json. Nothing else changes; from 0.1.0 also see the notes of 0.1.2."
+    },
     {
       "version": "0.1.2",
       "tag": "v0.1.2",
@@ -17,8 +26,9 @@
       "released_at": "2026-12-07",
       "breaking": false,
       "sha256_12": "873dce37b5ed",
-      "summary": "Not a release: the tag v0.1.1 was published by mistake on the commit of 0.1.0 (its artifact is 0.1.0's, sha256 873dce37b5ed; its tag message names the never-published build 120ead875778). Published tags never move, so it stays listed here; the fixes planned for 0.1.1 are released as 0.1.2.",
-      "migration_notes": "Do not adopt it; use 0.1.2."
+      "summary": "Not a release: the tag v0.1.1 was published by mistake on the commit of 0.1.0 (its artifact is 0.1.0's, sha256 873dce37b5ed; its tag message names the never-published build 120ead875778). Published tags never move, so it stays listed here as withdrawn (spec-sync ignores it); the fixes planned for 0.1.1 are released as 0.1.2.",
+      "migration_notes": "Do not adopt it; use 0.1.2.",
+      "withdrawn": true
     },
     {
       "version": "0.1.0",

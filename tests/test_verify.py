@@ -1,5 +1,4 @@
 """Tests of the example L2 repository and of the verification scripts (reqs be7b3e, c84c23)."""
-import json
 import os
 import re
 import shutil
@@ -10,7 +9,7 @@ from pathlib import Path
 
 import support
 from instrumentum.cli import main
-from support import ROOT, commit_all, git, run, write
+from support import ROOT, commit_all, git, run
 
 EXAMPLE = ROOT / "evals" / "examples" / "minimal-l2"
 FAKE_PODMAN = """#!/bin/sh
@@ -46,28 +45,34 @@ exit 0
 HOST_STEPS_LINE = "HOST_STEPS=(\"echo '== SUMMARY evals: 1 OK, 0 FAIL, 0 SKIP =='\" \"echo '== SUMMARY real: 1 OK, 0 FAIL, 0 SKIP =='\")"
 CONTAINER_STEPS_LINE = "CONTAINER_STEPS=(\"echo '== SUMMARY inner: 1 OK, 0 FAIL, 0 SKIP =='\")"
 EXPECTED_NAMES = ["spec", "testing", "oracles", "hygiene", "releases", "tests", "lint", "secrets",
-                  "trace", "flows", "graph", "evals", "build"]
+                  "trace", "flows", "graph", "evals", "build", "example"]
 GREEN = "== SUMMARY {}: 1 OK, 0 FAIL, 0 SKIP ==\n"
 
 
-def installed_version() -> str:
-    """VERSION declared by the source tree."""
-    text = (ROOT / "instrumentum" / "__init__.py").read_text(encoding="utf-8")
-    return re.search(r'VERSION = "([^"]+)"', text).group(1)
-
-
 def example_copy(tmp: Path) -> Path:
-    """Copy of the example with one version scenario, committed on main."""
+    """Unchanged copy of the example, committed on main."""
     repo = tmp / "example"
     shutil.copytree(EXAMPLE, repo, ignore=shutil.ignore_patterns("__pycache__"))
-    scenario = repo / "evals" / "scenarios" / "version"
-    write(scenario, {
-        "steps.json": json.dumps([["version"]]),
-        "expected.txt": f"$ instrumentum version\nrc 0\ninstrumentum {installed_version()}\n",
-    })
     git(repo, "init", "-q", "-b", "main")
     commit_all(repo, "initial")
     return repo
+
+
+def without_assignments(text: str) -> tuple[list[str], list[str]]:
+    """(names of the top-level variable assignments, every other line) of a verification script."""
+    names, rest = [], []
+    for line in text.splitlines():
+        m = re.match(r"^([A-Z_]+)=", line)
+        if m:
+            names.append(m.group(1))
+        else:
+            rest.append(line)
+    return names, rest
+
+
+def commandments(text: str) -> list[tuple[str, str]]:
+    """(row, title) of each commandment row of a conformance document."""
+    return re.findall(r"^\| (M\d+) \| ([^|]+?) \|", text, re.MULTILINE)
 
 
 def gate_outputs(repo: Path) -> tuple[str, str]:
@@ -144,6 +149,16 @@ class VerifyTest(unittest.TestCase):
         rc, verdict_out, verdict_err = run(["verdict"], repo, out, main=main)
         self.assertEqual((rc, verdict_line(verdict_out)), (0, "VERIFIED (L2)"), msg=err + verdict_err)
         self.assertEqual(support.summaries(out)["graph"], (1, 0, 0))
+
+    def test_example_is_built_from_templates(self):
+        # req: be7b3e
+        example = without_assignments((EXAMPLE / "scripts/verify").read_text(encoding="utf-8"))
+        template = without_assignments((ROOT / "templates/scripts/verify").read_text(encoding="utf-8"))
+        self.assertEqual(example, template)
+        spec = (ROOT / "docs/base-spec/BASE-TECHNICAL-SPECIFICATION.md").read_text(encoding="utf-8")
+        titles = [(m, t.rstrip(".")) for m, t in re.findall(r"^\| \*\*(M\d+)\*\* \| \*\*([^*]+)\*\*", spec, re.MULTILINE)]
+        for doc in (EXAMPLE / "BASE-CONFORMANCE.md", ROOT / "templates/BASE-CONFORMANCE.md"):
+            self.assertEqual(commandments(doc.read_text(encoding="utf-8")), titles, msg=str(doc))
 
     def test_verify_script_with_images_missing(self):
         # req: c84c23

@@ -185,6 +185,38 @@ class LintTest(_Base):
         self.assertEqual((rc, summaries(out)["lint"][1] > 0), (1, True))
 
 
+def era_line(repo: Path, rel: str, text: str) -> str:
+    """A ruff ERA001 line for the first line of rel whose stripped text is `text`."""
+    lines = (repo / rel).read_text(encoding="utf-8").splitlines()
+    number = [x.strip() for x in lines].index(text) + 1
+    return f"{rel}:{number}:9: ERA001 Found commented-out code\n"
+
+
+class LintCitationTest(_Base):
+    def test_requirement_citation_is_not_commented_out_code(self):
+        # req: dfd56e
+        repo = make_repo(self.tmp)
+        rc, out, err = run(["lint"], repo, era_line(repo, "tests/test_app.py", "# req: aa0001"), main=main)
+        self.assertEqual((rc, summaries(out)["lint"][1], failures(err)), (0, 0, []))
+
+    def test_flow_citation_is_not_commented_out_code(self):
+        # req: dfd56e
+        files = {"instrumentum.json": '{"sources": ["src/*.py"], "docs": ["docs/*.md"], "tests": ["tests/test_*.py"], '
+                                      '"grammar": {"flow_citation": "flow"}}',
+                 "tests/test_app.py": valid_files()["tests/test_app.py"].replace("# req: aa0002", "# req: aa0002\n        # flow: aa0f01")}
+        repo = make_repo(self.tmp, files=files, git_repo=False)
+        rc, out, err = run(["lint"], repo, era_line(repo, "tests/test_app.py", "# flow: aa0f01"), main=main)
+        self.assertEqual((rc, summaries(out)["lint"][1]), (0, 0), msg=err)
+
+    def test_other_commented_out_code_still_fails(self):
+        # req: dfd56e
+        repo = make_repo(self.tmp, files={"src/app.py": valid_files()["src/app.py"] + "# x: int = 1\n"})
+        rc, out, err = run(["lint"], repo, era_line(repo, "src/app.py", "# x: int = 1")
+                           + "tests/missing.py:3:9: ERA001 Found commented-out code\n", main=main)
+        self.assertEqual((rc, summaries(out)["lint"][1]), (1, 2))
+        self.assertTrue(all(f.startswith("[FAIL] [rule §7.6] ") for f in failures(err)), msg=err)
+
+
 SECRET = "REDACTED-VALUE-123"
 REPORT = json.dumps([{"RuleID": "generic-api-key", "File": "/w/src/app.py", "StartLine": 3,
                       "Secret": SECRET, "Match": f"key={SECRET}"}])

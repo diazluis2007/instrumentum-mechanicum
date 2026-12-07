@@ -3,8 +3,9 @@
 #   scripts/verify            everything in ephemeral unprivileged containers, read-only tree and --network none
 #   scripts/verify --prepare  with network, once: builds the verification image and pulls the lint and secret images
 # Prints only summaries, failures and the verdict (VERIFIED (Ln) or UNVERIFIED (Ln), Ln being the level of AGENTS.md).
-# Edit the variables below; do not edit the rest. This file is instrumentum's (copied from its templates/): keep it out
-# of the `sources` of instrumentum.json, it carries no capability tags of the project.
+# Edit the variables below (CONTAINER_STEPS, HOST_STEPS and SKIP_GATES add the project's own steps and replace
+# built-in gates); do not edit the rest. This file is instrumentum's (copied from its templates/): keep it out of the
+# `sources` of instrumentum.json; its capability tags are instrumentum's, not the project's.
 set -uo pipefail
 cd "$(dirname "$(readlink -f "$0")")/.." || exit 2
 
@@ -14,12 +15,17 @@ RUFF_IMG="ghcr.io/astral-sh/ruff@sha256:62f2e1a04cc789d427e1fc476a823b5d0745b2ec
 SHELLCHECK_IMG="docker.io/koalaman/shellcheck@sha256:0fa384f2a6171aef8aab2999a531c8c8158727d54a8f20157a5c3c51a734d6b2"
 GITLEAKS_IMG="ghcr.io/gitleaks/gitleaks@sha256:0e99e8821643ea5b235718642b93bb32486af9c8162c8b8731f7cbdc951a7f46"
 RUFF_RULES="F,B,BLE,ARG,ERA,PIE,S110,S112,RET,SIM"
-RUFF_PATHS=(src tests)
+RUFF_PATHS=(src tests evals)           # empty: ruff is not run
 SHELL_FILES=(scripts/verify)           # empty: shellcheck is not run
 TEST_CMD=()                            # empty: built-in runner; else a command (run in IMG) that writes JUnit XML to /tmp/junit
+CONTAINER_STEPS=()  # commands run in IMG like the gates (each a string run with sh -c); their == SUMMARY lines reach the verdict
+HOST_STEPS=()       # commands run on the host from the root (each a string run with bash -c); same, for steps that need the host
+SKIP_GATES=()       # built-in gates replaced by a project step: check tests evals graph lint secrets
 ISO=(--rm --userns=keep-id --cap-drop=ALL --security-opt=no-new-privileges --security-opt=label=disable
      --read-only --tmpfs /tmp --network none -v "$PWD:/w:ro" -w /w)
 
+# [fn:e471db] template-images.fetch: with network, builds the project's verification image and pulls the pinned lint and secret images
+#   type: public_surface · importance: medium · effects: external · distinct_from: 195ffc · verification: tests/test_verify.py · requirement: be7b3e
 prepare() {
   podman build -q -t "$IMG" -f tools/Containerfile.verify tools/ >/dev/null || { echo "verify: the image $IMG failed" >&2; return 2; }
   local i
@@ -29,36 +35,64 @@ prepare() {
   echo "verification images ready"
 }
 
+# [fn:a18ef5] gate-skip.search: tells whether a built-in gate is replaced by a step of the project
+#   type: governance · importance: low · effects: none · distinct_from: - · verification: tests/test_verify.py · requirement: 4e7c09
+skipped() {
+  local g
+  for g in ${SKIP_GATES[@]+"${SKIP_GATES[@]}"}; do
+    [ "$g" = "$1" ] && return 0
+  done
+  return 1
+}
+
+# [fn:b45e7f] template-gates.orchestrate: runs each built-in gate of the declared level and the project's own steps, in containers or on the host
+#   type: governance · importance: medium · effects: external · distinct_from: 5e89f3 · verification: tests/test_verify.py · requirement: be7b3e,4e7c09
 gates() {
-  local t="$1" level r
+  local t="$1" level r step
   level="$(head -n 1 AGENTS.md | sed -n 's/.*Level: *L\([0-9]\).*/\1/p')"
   level="${level:-3}"
-  podman run "${ISO[@]}" "$IMG" python3 "$INSTRUMENTUM" check
-  if [ "${#TEST_CMD[@]}" -eq 0 ]; then
+  skipped check || podman run "${ISO[@]}" "$IMG" python3 "$INSTRUMENTUM" check
+  if skipped tests; then
+    :
+  elif [ "${#TEST_CMD[@]}" -eq 0 ]; then
     podman run "${ISO[@]}" "$IMG" python3 "$INSTRUMENTUM" run-tests
   else
     podman run "${ISO[@]}" "$IMG" sh -c 'i=$1; shift; mkdir -p /tmp/junit; "$@" >/dev/null 2>&1; python3 "$i" run-tests --junit /tmp/junit/*.xml' \
       sh "$INSTRUMENTUM" "${TEST_CMD[@]}"
   fi
   if [ "$level" -ge 2 ]; then
-    podman run "${ISO[@]}" "$IMG" python3 "$INSTRUMENTUM" evals
-    r=0; podman run "${ISO[@]}" "$IMG" python3 "$INSTRUMENTUM" graph check > "$t/graph.txt" 2>&1 || r=$?
-    grep '^\[FAIL\]' "$t/graph.txt"
-    echo "== SUMMARY graph: $((r == 0 ? 1 : 0)) OK, $((r == 0 ? 0 : 1)) FAIL, 0 SKIP =="
+    skipped evals || podman run "${ISO[@]}" "$IMG" python3 "$INSTRUMENTUM" evals
+    if ! skipped graph; then
+      r=0; podman run "${ISO[@]}" "$IMG" python3 "$INSTRUMENTUM" graph check > "$t/graph.txt" 2>&1 || r=$?
+      grep '^\[FAIL\]' "$t/graph.txt"
+      echo "== SUMMARY graph: $((r == 0 ? 1 : 0)) OK, $((r == 0 ? 0 : 1)) FAIL, 0 SKIP =="
+    fi
   fi
   : > "$t/lint.in"
-  if [ "${#RUFF_PATHS[@]}" -gt 0 ]; then
-    podman run "${ISO[@]}" "$RUFF_IMG" check --no-cache --isolated --select "$RUFF_RULES" --output-format concise "${RUFF_PATHS[@]}" >> "$t/lint.in" 2>&1
+  if ! skipped lint; then
+    if [ "${#RUFF_PATHS[@]}" -gt 0 ]; then
+      podman run "${ISO[@]}" "$RUFF_IMG" check --no-cache --isolated --select "$RUFF_RULES" --output-format concise "${RUFF_PATHS[@]}" >> "$t/lint.in" 2>&1
+    fi
+    if [ "${#SHELL_FILES[@]}" -gt 0 ]; then
+      podman run "${ISO[@]}" "$SHELLCHECK_IMG" -x -P SCRIPTDIR -f gcc "${SHELL_FILES[@]}" >> "$t/lint.in" 2>&1
+    fi
+    podman run -i "${ISO[@]}" "$IMG" python3 "$INSTRUMENTUM" lint < "$t/lint.in"
   fi
-  if [ "${#SHELL_FILES[@]}" -gt 0 ]; then
-    podman run "${ISO[@]}" "$SHELLCHECK_IMG" -x -f gcc "${SHELL_FILES[@]}" >> "$t/lint.in" 2>&1
+  if ! skipped secrets; then
+    podman run "${ISO[@]}" "$GITLEAKS_IMG" dir /w --no-banner --redact --log-level error --exit-code 0 \
+      --report-format json --report-path /dev/stdout > "$t/secrets.in" 2>&1
+    podman run -i "${ISO[@]}" "$IMG" python3 "$INSTRUMENTUM" secrets < "$t/secrets.in"
   fi
-  podman run -i "${ISO[@]}" "$IMG" python3 "$INSTRUMENTUM" lint < "$t/lint.in"
-  podman run "${ISO[@]}" "$GITLEAKS_IMG" dir /w --no-banner --redact --log-level error --exit-code 0 \
-    --report-format json --report-path /dev/stdout > "$t/secrets.in" 2>&1
-  podman run -i "${ISO[@]}" "$IMG" python3 "$INSTRUMENTUM" secrets < "$t/secrets.in"
+  for step in ${CONTAINER_STEPS[@]+"${CONTAINER_STEPS[@]}"}; do
+    podman run "${ISO[@]}" "$IMG" sh -c "$step" 2>&1
+  done
+  for step in ${HOST_STEPS[@]+"${HOST_STEPS[@]}"}; do
+    bash -c "$step" 2>&1
+  done
 }
 
+# [fn:a03709] template-verify.orchestrate: verifies an adopting project offline and emits its two-state verdict with its exit code
+#   type: public_surface · importance: high · effects: external · distinct_from: fd94c4 · verification: tests/test_verify.py · requirement: be7b3e,4e7c09
 verify() {
   local t i output rc=0 t0
   for i in "$IMG" "$RUFF_IMG" "$SHELLCHECK_IMG" "$GITLEAKS_IMG"; do

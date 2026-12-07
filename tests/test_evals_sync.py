@@ -153,5 +153,31 @@ class SpecSyncTest(unittest.TestCase):
         self.assertEqual(rc, 2)
 
 
+class ArgumentsTest(unittest.TestCase):
+    def setUp(self):
+        td = tempfile.TemporaryDirectory()
+        self.addCleanup(td.cleanup)
+        self.tmp = Path(td.name)
+
+    def test_spec_sync_check_is_the_base_name(self):
+        # req: e62a42
+        remote = make_remote(self.tmp)
+        repo = make_repo(self.tmp, files=pointed_at(remote), git_repo=False)
+        plain = run(["spec-sync"], repo, main=main)
+        checked = run(["spec-sync", "--check"], repo, main=main)
+        self.assertEqual(checked, plain)
+        self.assertEqual(checked[0], 1)
+
+    def test_unexpected_arguments_are_usage_errors(self):
+        # req: e62a42
+        repo = make_repo(self.tmp, git_repo=False)
+        calls = [["check", "--fast"], ["evals", "x"], ["lint", "x"], ["secrets", "x"], ["catalog", "x"], ["id", "x"],
+                 ["version", "x"], ["spec-sync", "--force"]]
+        results = [run(argv, repo, main=main) for argv in calls]
+        self.assertEqual([r[0] for r in results], [2] * len(calls))
+        self.assertEqual([r[1] for r in results], [""] * len(calls))
+        self.assertTrue(all("instrumentum: unexpected argument" in r[2] for r in results), msg=[r[2] for r in results])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -35,14 +35,14 @@ One section per element: **Current state** (read from the system) and at most th
 
 **Current state:** unit and in-process CLI tests per requirement; four golden scenarios of the graph order; six seeded invariants including two scale budgets; an example repository in the standard grammar with its own seeded invariants, and Spanish-grammar fixtures in `tests/test_grammar.py`.
 **Latest changes:**
-- 2026-12-07 · changed: criterion of v0.1.1, red before producing (`dfd56e`, `e62a42`, `be7b3e` amended): the example gets nothing injected by its test, its `scripts/verify` must equal the template except the variable assignments, and the commandment titles must be the base's.
+- 2026-12-07 · changed: criterion of v0.1.2 (planned as v0.1.1), red before producing (`dfd56e`, `e62a42`, `be7b3e` amended): the example gets nothing injected by its test, its `scripts/verify` must equal the template except the variable assignments, and the commandment titles must be the base's.
 - 2026-12-07 · added: criterion of v0.1.0, red before producing, written by workers that did not read the implementation; every requirement put to the test with deliberate alterations.
 
 ### Documentation (README.md, README.es.md, AGENTS.md, BASE-CONFORMANCE.md, docs/, releases-manifest.json, LICENSE)
 
 **Current state:** adoption of lex-mechanicum v1.1.0 at L2; contract and configuration schema in `docs/ARCHITECTURE.md`; requirements and ADR-1 to ADR-8; generic migration guide from per-project governance; MIT license.
 **Latest changes:**
-- 2026-12-07 · changed: release v0.1.1; ADR-8; the `ERA001` debt entries are gone; M15 states how it is met; the overviews give the download command, `spec-sync [--check]` and the `main` branch.
+- 2026-12-07 · changed: release v0.1.2; the tag `v0.1.1`, published by mistake on the commit of 0.1.0, stays listed in `releases-manifest.json` as not a release; ADR-8; the `ERA001` debt entries are gone; M15 states how it is met; the overviews give the download command, `spec-sync [--check]` and the `main` branch.
 - 2026-12-07 · added: `templates/README.es.md`, the Spanish adoption guide, linked from both overviews; the guide gains the shell JUnit template and the link to the migration guide (ADR-4 amended).
 - 2026-12-07 · added: first version of every document.
 

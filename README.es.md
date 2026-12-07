@@ -74,7 +74,7 @@ Cada clave es opcional; los valores por defecto son la gramática estándar de l
   "sources": ["src/**/*.py"],
   "tests": ["tests/**/test_*.py"],
   "docs": ["*.md", "docs/**/*.md"],
-  "tool": {"path": "tools/instrumentum.pyz", "sha256_12": "0123456789ab", "version": "0.1.1"}
+  "tool": {"path": "tools/instrumentum.pyz", "sha256_12": "0123456789ab", "version": "0.1.2"}
 }
 ```
 

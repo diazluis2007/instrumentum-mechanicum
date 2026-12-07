@@ -250,7 +250,7 @@ Each flow lists, in `spans`, the expected call edges (`->?` = conditional); the 
   trigger: instrumentum clones · spans: e0bd8c -> 2916ad, 2916ad -> 7ff8e9, 2916ad -> 566a5e · output: == SUMMARY clones … with one failure per clone pair · verification: tests/test_clones.py · requirement: d2a46b,d33e7f
 
 [fl:30a44a] runtime.audit_flow: instrumentum trace, then instrumentum runtime → rules 13–15 judged on the observed calls
-  trigger: instrumentum runtime · spans: e0bd8c ->? 13468e, e0bd8c ->? 9a57ca, e0bd8c ->? 54fdb3, 9a57ca -> 5e0a77, 9a57ca -> 566a5e · output: == SUMMARY runtime … with one failure per missing caller, internal mock, unobserved span or detour (at L3 `check` leaves rule 13 callers to it) · verification: tests/test_runtime.py · requirement: d7f589,0f8b85
+  trigger: instrumentum runtime · spans: e0bd8c ->? 13468e, e0bd8c ->? 9a57ca, 9a57ca -> 5e0a77, 9a57ca -> 566a5e · output: == SUMMARY runtime … with one failure per missing caller, internal mock, unobserved span or detour (at L3 `check` leaves rule 13 callers to it) · verification: tests/test_runtime.py · requirement: d7f589,0f8b85
 
 [fl:6419c7] repo.inspect_flow: instrumentum catalog, id or spec-sync → generated catalog, a new ID or newer releases
   trigger: instrumentum catalog · spans: e0bd8c ->? cd41c6, e0bd8c ->? 39b13d, e0bd8c ->? d82b68 · output: Markdown on stdout, one ID, or release lines with rc 1/0/2 · verification: tests/test_tools.py · requirement: 78d687,7a6fa3,9b5d30

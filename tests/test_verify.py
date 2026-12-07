@@ -202,5 +202,42 @@ class VerifyTest(unittest.TestCase):
         self.assertEqual(verdict_line(result.stdout), "VERIFIED (L2)", msg=result.stdout + result.stderr)
 
 
+HOOK_PODMAN = """#!/bin/sh
+# Fake podman for the pre-commit hook: logs its arguments and answers with HOOK_RC.
+echo "$*" >> "$PODMAN_LOG"
+exit "$HOOK_RC"
+"""
+
+
+class HookTest(unittest.TestCase):
+    def run_hook(self, rc: int) -> tuple[subprocess.CompletedProcess, str]:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        base = Path(tmp.name)
+        repo, bindir, log = base / "repo", base / "bin", base / "podman.log"
+        repo.mkdir()
+        bindir.mkdir()
+        git(repo, "init", "-q", "-b", "main")
+        (bindir / "podman").write_text(HOOK_PODMAN, encoding="utf-8")
+        (bindir / "podman").chmod(0o755)
+        env = {**support.GIT_ENV, "PATH": f"{bindir}:{os.environ['PATH']}", "PODMAN_LOG": str(log), "HOOK_RC": str(rc)}
+        result = subprocess.run(["bash", str(ROOT / "templates/hooks/pre-commit")], cwd=repo, env=env,
+                                capture_output=True, text=True, check=False)
+        return result, log.read_text(encoding="utf-8") if log.exists() else ""
+
+    def test_clean_staged_changes_pass(self):
+        # req: b45324
+        result, calls = self.run_hook(0)
+        self.assertEqual(result.returncode, 0, msg=result.stderr)
+        self.assertIn("gitleaks@sha256:", calls)
+        self.assertTrue(all(word in calls for word in ("--staged", "--redact", "--network none")), msg=calls)
+
+    def test_finding_blocks_the_commit(self):
+        # req: b45324
+        result, _ = self.run_hook(1)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("commit blocked", result.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()

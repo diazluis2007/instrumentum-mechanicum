@@ -184,6 +184,28 @@ class GranularityTest(TraceCase):
         self.assertFalse(has(fails, "[FAIL] [rule 11] "))
 
 
+PRIVATE_HELPERS = (
+    "def _save(text):\n    with open('out.txt', 'w') as f:\n        f.write(text)\n\n\n"
+    "def _fmt(text):\n    return text.strip()"
+)
+
+
+class BaseGranularityTest(TraceCase):
+    def test_base_granularity_tags_impure_private_units(self):
+        # req: 1673f5
+        files = {"src/app.py": app_with(PRIVATE_HELPERS), "instrumentum.json": cfg(rules={"granularity": "base"})}
+        _, _, fails, _ = self.scan(files)
+        self.assertTrue(has(fails, "[FAIL] [rule 2] src/app.py _save"), msg=fails)
+        self.assertFalse(has(fails, "[FAIL] [rule 2] src/app.py _fmt"))
+
+    def test_public_granularity_is_the_default_and_values_are_closed(self):
+        # req: 1673f5
+        rc_default, _, fails, _ = self.scan({"src/app.py": app_with(PRIVATE_HELPERS)})
+        rc_bad, _, _, _ = self.scan({"instrumentum.json": cfg(rules={"granularity": "everything"})})
+        self.assertFalse(has(fails, "[FAIL] [rule 2] "))
+        self.assertEqual(rc_bad, 2)
+
+
 class BindingsTest(TraceCase):
     def other_bound(self, extra_cfg=None):
         app = support._APP.replace("verification: tests/test_app.py", "verification: tests/test_other.py", 1)

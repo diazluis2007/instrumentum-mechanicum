@@ -1,5 +1,6 @@
 """CLI tests for run-tests, lint, secrets, verdict, catalog and id."""
 import json
+import re
 import sys
 import tempfile
 import unittest
@@ -249,7 +250,7 @@ class SecretsTest(_Base):
 
 def verdict_lines(out: str) -> list:
     """Lines of out that are a verdict."""
-    return [x for x in out.splitlines() if x.strip() in ("VERIFIED (L1)", "VERIFIED (L2)", "UNVERIFIED (L1)", "UNVERIFIED (L2)")]
+    return [x for x in out.splitlines() if re.fullmatch(r"(UN)?VERIFIED \(L[123]\)", x.strip())]
 
 
 class VerdictTest(_Base):
@@ -285,6 +286,50 @@ class VerdictTest(_Base):
         repo = make_repo(self.tmp, level="L1", git_repo=False)
         rc, out, err = run(["verdict"], repo, summary_text(L1_NAMES), main=main)
         self.assertEqual((rc, verdict_lines(out)), (0, ["VERIFIED (L1)"]))
+
+
+class TransparencyTest(_Base):
+    def test_verdict_prints_debt_and_planned_requirements(self):
+        # req: bc3870
+        files = {"docs/REQUIREMENTS.md": valid_files()["docs/REQUIREMENTS.md"] + PLANNED, **with_debt("lint ruff:src/app.py:F401=1")}
+        repo = make_repo(self.tmp, files=files, git_repo=False)
+        rc, out, err = run(["verdict"], repo, summary_text(L2_NAMES), main=main)
+        self.assertIn("debt: 1 items · planned requirements: 1 (bb0001)", out)
+        self.assertEqual(verdict_lines(out), ["VERIFIED (L2)"])
+
+    def test_skip_prints_its_blast_radius(self):
+        # req: bc3870
+        repo = make_repo(self.tmp, git_repo=False)
+        report = self.tmp / "r.xml"
+        report.write_text(junit(case("a", "<skipped/>").replace("tests/t.py", "tests/test_app.py") + case("b", "<skipped/>")),
+                          encoding="utf-8")
+        rc, out, err = run(["run-tests", "--junit", str(report)], repo, main=main)
+        self.assertIn("[SKIP] tests/test_app.py:a: blast radius fl:aa0f01", err)
+        self.assertIn("[SKIP] tests/t.py:b: blast radius none", err)
+        self.assertEqual(summaries(out)["tests"][2], 2)
+
+
+class LevelThreeTest(_Base):
+    def test_l3_without_l3_gates_is_unverified(self):
+        # req: 36391d
+        repo = make_repo(self.tmp, level="L3", git_repo=False)
+        rc, out, err = run(["verdict"], repo, summary_text(L2_NAMES), main=main)
+        self.assertEqual((rc, verdict_lines(out)), (1, ["UNVERIFIED (L3)"]))
+        self.assertIn("clones (no summary: not provided by instrumentum", err)
+        self.assertIn("runtime (no summary: not provided by instrumentum", err)
+
+    def test_l3_with_project_steps_is_verified(self):
+        # req: 36391d
+        repo = make_repo(self.tmp, level="L3", git_repo=False)
+        rc, out, err = run(["verdict"], repo, summary_text(L2_NAMES + ["clones", "runtime"]), main=main)
+        self.assertEqual((rc, verdict_lines(out)), (0, ["VERIFIED (L3)"]))
+
+    def test_header_without_level_is_l3(self):
+        # req: 36391d
+        files = {name: valid_files()[name].replace(" | Level: L2", "", 1) for name in ("AGENTS.md", "BASE-CONFORMANCE.md")}
+        repo = make_repo(self.tmp, files=files, git_repo=False)
+        rc, out, err = run(["verdict"], repo, summary_text(L2_NAMES), main=main)
+        self.assertEqual((rc, verdict_lines(out)), (1, ["UNVERIFIED (L3)"]))
 
 
 PLANNED = ("\n[req:bb0001] The system must plan things · criterion: x · method: T · priority: low · status: planned\n")

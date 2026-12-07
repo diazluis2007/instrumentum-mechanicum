@@ -153,6 +153,19 @@ class SpecSyncTest(unittest.TestCase):
         self.assertEqual(rc, 2)
 
 
+EXTRA_ARGUMENTS = [["check", "--fast"], ["evals", "x"], ["lint", "x"], ["secrets", "x"], ["catalog", "x"], ["id", "x"],
+                   ["version", "x"], ["spec-sync", "--force"]]
+
+
+def usage_outcomes(repo: Path, calls: list[list[str]]) -> list[tuple[int, str, bool]]:
+    """(rc, stdout, stderr names the unexpected argument) of each call."""
+    outcomes = []
+    for argv in calls:
+        rc, out, err = run(argv, repo, main=main)
+        outcomes.append((rc, out, "instrumentum: unexpected argument" in err))
+    return outcomes
+
+
 class ArgumentsTest(unittest.TestCase):
     def setUp(self):
         td = tempfile.TemporaryDirectory()
@@ -171,12 +184,7 @@ class ArgumentsTest(unittest.TestCase):
     def test_unexpected_arguments_are_usage_errors(self):
         # req: e62a42
         repo = make_repo(self.tmp, git_repo=False)
-        calls = [["check", "--fast"], ["evals", "x"], ["lint", "x"], ["secrets", "x"], ["catalog", "x"], ["id", "x"],
-                 ["version", "x"], ["spec-sync", "--force"]]
-        results = [run(argv, repo, main=main) for argv in calls]
-        self.assertEqual([r[0] for r in results], [2] * len(calls))
-        self.assertEqual([r[1] for r in results], [""] * len(calls))
-        self.assertTrue(all("instrumentum: unexpected argument" in r[2] for r in results), msg=[r[2] for r in results])
+        self.assertEqual(usage_outcomes(repo, EXTRA_ARGUMENTS), [(2, "", True)] * len(EXTRA_ARGUMENTS))
 
 
 if __name__ == "__main__":

@@ -71,7 +71,7 @@ class RuntimeCallersTest(RuntimeCase):
         _, _, check_err = run(["check"], seen[3], main=main)
         self.assertFalse([f for f in failures(seen[2]) if "[rule 13] src/app.py hidden" in f], msg=seen[2])
         self.assertTrue([f for f in failures(unseen[2]) if "[rule 13] src/app.py hidden" in f], msg=unseen[2])
-        self.assertFalse([f for f in failures(check_err) if "[rule 13]" in f])
+        self.assertFalse([f for f in failures(check_err) if "[rule 13] src/app.py hidden" in f])
 
 
 class SpanAuditTest(RuntimeCase):

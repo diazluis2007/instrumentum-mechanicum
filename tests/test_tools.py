@@ -315,8 +315,8 @@ class LevelThreeTest(_Base):
         repo = make_repo(self.tmp, level="L3", git_repo=False)
         rc, out, err = run(["verdict"], repo, summary_text(L2_NAMES), main=main)
         self.assertEqual((rc, verdict_lines(out)), (1, ["UNVERIFIED (L3)"]))
-        self.assertIn("clones (no summary: not provided by instrumentum", err)
-        self.assertIn("runtime (no summary: not provided by instrumentum", err)
+        self.assertIn("clones (no summary: an L3 gate", err)
+        self.assertIn("runtime (no summary: an L3 gate", err)
 
     def test_l3_with_project_steps_is_verified(self):
         # req: 36391d

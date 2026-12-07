@@ -12,14 +12,14 @@ Python >= 3.11, solo biblioteca estándar. Las herramientas de terceros (ruff, s
 
 Detalle completo: [`templates/README.es.md`](./templates/README.es.md) (en inglés: [`templates/README.md`](./templates/README.md)).
 
-1. Copie `instrumentum.pyz` de una etiqueta de versión a `tools/instrumentum.pyz`. El `sha256sum` del archivo debe empezar por el `sha256_12` de esa versión en `releases-manifest.json` (y en el mensaje de la etiqueta). Nunca lo edite.
+1. Copie `instrumentum.pyz` de una etiqueta de versión a `tools/instrumentum.pyz` (`curl -fsSL https://raw.githubusercontent.com/diazluis2007/instrumentum-mechanicum/vX.Y.Z/instrumentum.pyz -o tools/instrumentum.pyz`). El `sha256sum` del archivo debe empezar por el `sha256_12` de esa versión en `releases-manifest.json` (y en el mensaje de la etiqueta). Nunca lo edite.
 2. Escriba `instrumentum.json` en la raíz (parta de `templates/instrumentum.json`). Las claves desconocidas son errores. Opcionalmente fije la herramienta con la clave `tool`.
 3. Copie las plantillas: `AGENTS.md`, `BASE-CONFORMANCE.md`, la copia de la especificación base en `docs/base-spec/`, `scripts/verify` y `tools/Containerfile.verify`.
 4. Escriba `docs/REQUIREMENTS.md`, `docs/ARCHITECTURE.md`, `CHANGELOG.md` y `README.md`; las pruebas citan requisitos con `# req: ID`. Las suites de pruebas en shell escriben JUnit XML con `templates/test/junit.sh`.
 5. Siembre el grafo (L2) con `python3 tools/instrumentum.pyz graph add-node …` y `graph add-edge …`.
 6. Ejecute `scripts/verify --prepare` una vez, con red; luego `scripts/verify` sin conexión. Termina en `VERIFIED (Ln)` o `UNVERIFIED (Ln)`.
 
-Añada `.tmp/` a `.gitignore`. Liste las infracciones existentes en la sección de deuda de `BASE-CONFORMANCE.md`; solo puede disminuir.
+El repositorio es un repositorio git cuya rama principal es `main` (`git init -b main`; otro nombre va en `oracles.main`). Añada `.tmp/` a `.gitignore`. Liste las infracciones existentes en la sección de deuda de `BASE-CONFORMANCE.md`; solo puede disminuir.
 
 ## Órdenes
 
@@ -35,15 +35,15 @@ python3 -m instrumentum [--repo DIR] ORDER
 | `check` | cada compuerta estática del nivel declarado; imprime el conteo de deuda y un resumen por compuerta |
 | `run-tests [--junit F …] [--junit-out F]` | resultado de las pruebas desde XML de JUnit, o desde el ejecutor integrado cuando no se da `--junit` |
 | `evals` | escenarios dorados e invariantes |
-| `lint` | salida del linter por stdin (ruff, shellcheck) |
+| `lint` | salida del linter por stdin (ruff, shellcheck); un `ERA001` en una línea de cita `# req:` o de flujo no cuenta (ADR-8) |
 | `secrets` | informe JSON de gitleaks por stdin |
 | `verdict [--expect A,B,…]` | resúmenes por stdin → `VERIFIED (Ln)` o `UNVERIFIED (Ln)` |
 | `catalog` | catálogo de capacidades generado y matriz de trazabilidad (Markdown) |
 | `id` | un nuevo ID aleatorio de 6 hex que no está presente en el repositorio |
-| `spec-sync` | con red: versiones más nuevas de la base y de instrumentum |
+| `spec-sync [--check]` | con red: versiones más nuevas de la base y de instrumentum (`--check` es el nombre que le da la base; nunca escribe) |
 | `version` | imprime `instrumentum X.Y.Z` |
 
-Códigos de salida: `0` éxito, `1` fallos encontrados (para `spec-sync`: nuevas versiones), `2` uso inválido, configuración inválida o entrada no legible.
+Códigos de salida: `0` éxito, `1` fallos encontrados (para `spec-sync`: nuevas versiones), `2` uso inválido (incluido un argumento que la orden no define), configuración inválida o entrada no legible.
 
 Línea de fallo (stderr): `[FAIL] [rule R] OBJECT: expected E; observed O; action: A`.
 Línea de resumen (stdout), una por compuerta: `== SUMMARY NAME: N OK, N FAIL, N SKIP ==`.
@@ -74,7 +74,7 @@ Cada clave es opcional; los valores por defecto son la gramática estándar de l
   "sources": ["src/**/*.py"],
   "tests": ["tests/**/test_*.py"],
   "docs": ["*.md", "docs/**/*.md"],
-  "tool": {"path": "tools/instrumentum.pyz", "sha256_12": "0123456789ab", "version": "0.1.0"}
+  "tool": {"path": "tools/instrumentum.pyz", "sha256_12": "0123456789ab", "version": "0.1.1"}
 }
 ```
 
@@ -84,7 +84,7 @@ El esquema completo, con el significado de cada clave, está en [`docs/ARCHITECT
 
 ```
 scripts/verify --prepare    # una vez, con red
-scripts/verify              # sin conexión: termina en VERIFIED (L2) o UNVERIFIED (L2)
+scripts/verify              # sin conexión: termina en VERIFIED (L2) o UNVERIFIED (L2); también verifica evals/examples/minimal-l2 con las imágenes reales
 scripts/build               # instrumentum.pyz reproducible (por defecto dist/instrumentum.pyz)
 scripts/build --check       # dos compilaciones deben ser idénticas byte a byte
 ```
@@ -152,6 +152,7 @@ Resumen de [`AGENTS.md`](./AGENTS.md):
 - `[fn:e5766f]` project-derived.compute
 - `[fn:e737d8]` conformance.verify
 - `[fn:fd94c4]` verify.orchestrate
+- `[fn:b76f7e]` example.verify
 - `[fn:a03709]` template-verify.orchestrate
 
 ## Licencia

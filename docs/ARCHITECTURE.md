@@ -43,7 +43,7 @@ python3 instrumentum.pyz [--repo DIR] ORDER    # same thing, from the published 
 python3 -m instrumentum [--repo DIR] ORDER     # same thing, from the source tree
 ```
 
-Exit codes: `0` success, `1` failures found (or, for `spec-sync`, new releases), `2` invalid usage, invalid configuration or unreadable input.
+Exit codes: `0` success, `1` failures found (or, for `spec-sync`, new releases), `2` invalid usage (an order given an argument it does not define, `e62a42`), invalid configuration or unreadable input.
 
 Failure line (stderr): `[FAIL] [rule R] OBJECT: expected E; observed O; action: A`. Summary line (stdout), one per gate: `== SUMMARY NAME: N OK, N FAIL, N SKIP ==`. Usage and configuration errors (stderr): `instrumentum: MESSAGE`.
 
@@ -53,12 +53,12 @@ Failure line (stderr): `[FAIL] [rule R] OBJECT: expected E; observed O; action: 
 | `check` | every static gate of the declared level (below); prints `debt: N items (rule 11)` and one summary per gate |
 | `run-tests [--junit F …] [--junit-out F]` | test outcome from JUnit XML; with no `--junit`, runs the configured built-in runner (`python-unittest`) and reads the JUnit XML it produces; summary `tests` |
 | `evals` | golden scenarios and invariants; summary `evals` |
-| `lint` | linter output on stdin (ruff concise, shellcheck gcc; eslint and golangci-lint from v0.2); summary `lint` |
+| `lint` | linter output on stdin (ruff concise, shellcheck gcc; eslint and golangci-lint from v0.2); a ruff `ERA001` whose line in the repository is exactly a test or flow citation is not counted (ADR-8); summary `lint` |
 | `secrets` | gitleaks JSON report on stdin; summary `secrets` |
 | `verdict [--expect A,B,…]` | summaries on stdin → `VERIFIED (Ln)` or `UNVERIFIED (Ln)` |
 | `catalog` | generated catalog and traceability matrix (Markdown, stdout) |
 | `id` | a new random 6-hex ID not present in the repository |
-| `spec-sync` | with network: newer releases of the base and of instrumentum; rc 1 new, 0 up to date, 2 unreadable |
+| `spec-sync [--check]` | with network: newer releases of the base and of instrumentum; rc 1 new, 0 up to date, 2 unreadable; `--check` (the base's name, rule 23) changes nothing |
 | `version` | prints `instrumentum X.Y.Z` |
 
 ### Gates, summaries and levels
@@ -228,7 +228,7 @@ Each flow lists, in `spans`, the expected call edges (`->?` = conditional); the 
   trigger: instrumentum run-tests · spans: e0bd8c -> e12f20, e12f20 -> 566a5e · output: == SUMMARY tests …; rc 1 with failures, slow tests or skips; rc 2 on unreadable XML · verification: tests/test_tools.py · requirement: 1341c2
 
 [fl:8acfbd] findings.judge_flow: instrumentum lint or secrets → third-party findings as failures, without secret values
-  trigger: instrumentum lint · spans: e0bd8c ->? d0e49c, d0e49c -> 776bf2, d0e49c -> 566a5e, e0bd8c ->? b9c6a7, b9c6a7 -> 566a5e · output: == SUMMARY lint … or == SUMMARY secrets … · verification: tests/test_tools.py · requirement: 1d41b8,1e0a80
+  trigger: instrumentum lint · spans: e0bd8c ->? d0e49c, d0e49c -> 776bf2, d0e49c -> 566a5e, e0bd8c ->? b9c6a7, b9c6a7 -> 566a5e · output: == SUMMARY lint … or == SUMMARY secrets … · verification: tests/test_tools.py · requirement: 1d41b8,1e0a80,dfd56e
 
 [fl:42911d] verdict.emit_flow: instrumentum verdict → VERIFIED (Ln) or UNVERIFIED (Ln)
   trigger: instrumentum verdict · spans: e0bd8c -> b5dddf · output: two-state verdict qualified by the level · verification: tests/test_tools.py · requirement: 39dcf0
@@ -240,7 +240,7 @@ Each flow lists, in `spans`, the expected call edges (`->?` = conditional); the 
   trigger: instrumentum catalog · spans: e0bd8c ->? cd41c6, e0bd8c ->? 39b13d, e0bd8c ->? d82b68 · output: Markdown on stdout, one ID, or release lines with rc 1/0/2 · verification: tests/test_tools.py · requirement: 78d687,7a6fa3,9b5d30
 
 [fl:e65412] repo.verify_flow: scripts/verify → VERIFIED (Ln) or UNVERIFIED (Ln) of this repository
-  trigger: scripts/verify · spans: fd94c4 -> 5e89f3, 5e89f3 -> 6694e0, 6694e0 -> 6645b5, 5e89f3 -> e0bd8c · output: summaries of every gate, build included, and the verdict · verification: tests/test_verify.py · requirement: c84c23,a4ca75,be7b3e
+  trigger: scripts/verify · spans: fd94c4 -> 5e89f3, 5e89f3 -> 6694e0, 6694e0 -> 6645b5, 5e89f3 -> e0bd8c, fd94c4 -> b76f7e, b76f7e -> a03709 · output: summaries of every gate, build and the example repository included, and the verdict · verification: tests/test_verify.py · requirement: c84c23,a4ca75,be7b3e
 
 [fl:ca76de] junit.report_flow: a shell test suite records its cases and writes them as JUnit XML for run-tests
   trigger: junit_write FILE SUITE · spans: 74867c -> 715fc5 · output: one JUnit XML suite with escaped names and messages · verification: tests/test_junit.py · requirement: 90c0e5

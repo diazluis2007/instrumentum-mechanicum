@@ -10,5 +10,5 @@
   "releases": {"manifest": "releases-manifest.json", "artifact": "instrumentum.pyz",
                "version_file": "instrumentum/__init__.py", "version_pattern": "VERSION = \"(\\d+\\.\\d+\\.\\d+)\""},
   "rules": {"effects": {"python": true, "shell": true}},
-  "verify": {"extra_summaries": ["build"]}
+  "verify": {"extra_summaries": ["build", "example"]}
 }

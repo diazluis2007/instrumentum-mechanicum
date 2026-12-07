@@ -17,30 +17,32 @@ One section per element: **Current state** (read from the system) and at most th
 
 ### Gates and tools (instrumentum/gates/, instrumentum/tools/, instrumentum/cli.py)
 
-**Current state:** `check` runs the L1 gates (spec, testing with cases without assertions, oracles, hygiene with expired flags O6, releases) and the L2 gates (trace, flows) with the debt ratchet; `run-tests` judges JUnit XML; `evals`, `lint`, `secrets`, `verdict`, `catalog`, `id` and `spec-sync`.
+**Current state:** `check` runs the L1 gates (spec, testing with cases without assertions, oracles, hygiene with expired flags O6, releases) and the L2 gates (trace, flows) with the debt ratchet; `run-tests` judges JUnit XML; `evals`, `lint` (citation lines are not commented-out code), `secrets`, `verdict`, `catalog`, `id` and `spec-sync [--check]`; an argument an order does not define is a usage error.
 **Latest changes:**
+- 2026-12-07 · fixed: `lint.verify` (`d0e49c`) no longer counts ruff `ERA001` on a requirement or flow citation line (`dfd56e`, ADR-8); `cli.orchestrate` (`e0bd8c`) rejects arguments an order does not define and accepts `spec-sync --check`, the base's name (`e62a42`).
 - 2026-12-07 · fixed: `cli.orchestrate` (`e0bd8c`) takes every value after an option, so `run-tests --junit A.xml B.xml` (a glob) works as documented (`1341c2`).
 - 2026-12-07 · changed: `evals.orchestrate` (`1967f5`) runs golden scenarios against the project's program with `evals.command` (`ab18fe`).
-- 2026-12-07 · changed: `testing-effort.verify` fails test cases without assertions, counted by `ast` in Python and by the `testing.assertion` regex in shell, with the debt kind `no-assert` (`dc5a17`, ADR-7).
 
 ### Build, verification and templates (scripts/, tools/, templates/)
 
-**Current state:** `scripts/build` makes a byte-reproducible `instrumentum.pyz`; `scripts/verify` runs every gate offline in rootless containers and ends in `VERIFIED (Ln)` or `UNVERIFIED (Ln)`; `templates/` holds what an adopting project copies.
+**Current state:** `scripts/build` makes a byte-reproducible `instrumentum.pyz`; `scripts/verify` runs every gate offline in rootless containers, verifies the example repository end to end with the real images and ends in `VERIFIED (Ln)` or `UNVERIFIED (Ln)`; `templates/` holds what an adopting project copies.
 **Latest changes:**
+- 2026-12-07 · fixed: `example.verify` (`b76f7e`) verifies a fresh copy of `evals/examples/minimal-l2` with the built artifact and the real pinned images (`be7b3e`); `templates/BASE-CONFORMANCE.md` starts with the `Mandatory-Base` line that rule 22 compares, carries the base's M1–M16 titles and a tag-granularity line (§16.1); the adoption guide gives the download commands, the `main` branch and the `evals/` needed from L2.
 - 2026-12-07 · fixed: shellcheck runs with `-P SCRIPTDIR` in `scripts/verify` and its template, so relative `source` lines are followed.
 - 2026-12-07 · added: the verification template runs the project's own steps (`CONTAINER_STEPS`, `HOST_STEPS`) and lets it replace built-in gates (`SKIP_GATES`), with its tags (`e471db`, `a18ef5`, `b45e7f`, `a03709`, `4e7c09`).
-- 2026-12-07 · added: `templates/test/junit.sh`, JUnit XML for shell test suites (`90c0e5`).
 
 ### Tests and evaluations (tests/, evals/)
 
-**Current state:** unit and in-process CLI tests per requirement; four golden scenarios of the graph order; six seeded invariants including two scale budgets; example repositories for the standard and the Spanish grammar.
+**Current state:** unit and in-process CLI tests per requirement; four golden scenarios of the graph order; six seeded invariants including two scale budgets; an example repository in the standard grammar with its own seeded invariants, and Spanish-grammar fixtures in `tests/test_grammar.py`.
 **Latest changes:**
+- 2026-12-07 · changed: criterion of v0.1.1, red before producing (`dfd56e`, `e62a42`, `be7b3e` amended): the example gets nothing injected by its test, its `scripts/verify` must equal the template except the variable assignments, and the commandment titles must be the base's.
 - 2026-12-07 · added: criterion of v0.1.0, red before producing, written by workers that did not read the implementation; every requirement put to the test with deliberate alterations.
 
 ### Documentation (README.md, README.es.md, AGENTS.md, BASE-CONFORMANCE.md, docs/, releases-manifest.json, LICENSE)
 
-**Current state:** adoption of lex-mechanicum v1.1.0 at L2; contract and configuration schema in `docs/ARCHITECTURE.md`; requirements and ADR-1 to ADR-7; generic migration guide from per-project governance; MIT license.
+**Current state:** adoption of lex-mechanicum v1.1.0 at L2; contract and configuration schema in `docs/ARCHITECTURE.md`; requirements and ADR-1 to ADR-8; generic migration guide from per-project governance; MIT license.
 **Latest changes:**
+- 2026-12-07 · changed: release v0.1.1; ADR-8; the `ERA001` debt entries are gone; M15 states how it is met; the overviews give the download command, `spec-sync [--check]` and the `main` branch.
 - 2026-12-07 · added: `templates/README.es.md`, the Spanish adoption guide, linked from both overviews; the guide gains the shell JUnit template and the link to the migration guide (ADR-4 amended).
 - 2026-12-07 · added: first version of every document.
 

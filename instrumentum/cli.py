@@ -28,7 +28,7 @@ from instrumentum.tools.specsync import spec_sync
 from instrumentum.tools.verdict import emit_verdict
 
 USAGE = ("usage: instrumentum [--repo DIR] ORDER\n  orders: graph SUB…, check, run-tests [--junit F…] [--junit-out F], evals, lint, "
-         "secrets, verdict [--expect A,B], catalog, id, spec-sync, version")
+         "secrets, verdict [--expect A,B], catalog, id, spec-sync [--check], version")
 L1_GATES = ("spec", "testing", "oracles", "hygiene", "releases")
 L2_GATES = ("trace", "flows")
 
@@ -81,7 +81,18 @@ def _options(args: list[str], names: tuple[str, ...]) -> dict[str, list[str]]:
     return out
 
 
+_NO_ARGUMENTS = ("check", "evals", "lint", "secrets", "catalog", "id", "version")
+
+
+def _reject_extra(order: str, args: list[str]) -> None:
+    """Orders without options take no argument; spec-sync takes only --check, the name the base gives it (rule 23)."""
+    extra = args if order in _NO_ARGUMENTS else [a for a in args if a != "--check"] if order == "spec-sync" else []
+    if extra:
+        raise Usage(f"unexpected argument {extra[0]!r}")
+
+
 def _dispatch(order: str, args: list[str], root: Path) -> int:
+    _reject_extra(order, args)
     if order == "version":
         print(f"instrumentum {VERSION}")
         return 0
@@ -115,7 +126,7 @@ def _dispatch(order: str, args: list[str], root: Path) -> int:
 
 
 # [fn:e0bd8c] cli.orchestrate: parses the command line, dispatches the order and returns its exit code
-#   type: public_surface · importance: high · effects: external · distinct_from: 54fdb3 · verification: tests/test_config.py · requirement: 03438d,b0224f,be7b3e
+#   type: public_surface · importance: high · effects: external · distinct_from: 54fdb3 · verification: tests/test_config.py · requirement: 03438d,b0224f,be7b3e,e62a42
 def main(argv: list[str]) -> int:
     args = list(argv)
     root = Path(".")

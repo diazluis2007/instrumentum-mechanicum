@@ -12,14 +12,14 @@ Python >= 3.11, standard library only. Third-party tools (ruff, shellcheck, gitl
 
 Full detail: [`templates/README.md`](./templates/README.md) (in Spanish: [`templates/README.es.md`](./templates/README.es.md)).
 
-1. Copy `instrumentum.pyz` from a release tag to `tools/instrumentum.pyz`. `sha256sum` of it must start with the `sha256_12` of that version in `releases-manifest.json` (and in the tag message). Never edit it.
+1. Copy `instrumentum.pyz` from a release tag to `tools/instrumentum.pyz` (`curl -fsSL https://raw.githubusercontent.com/diazluis2007/instrumentum-mechanicum/vX.Y.Z/instrumentum.pyz -o tools/instrumentum.pyz`). `sha256sum` of it must start with the `sha256_12` of that version in `releases-manifest.json` (and in the tag message). Never edit it.
 2. Write `instrumentum.json` at the root (start from `templates/instrumentum.json`). Unknown keys are errors. Optionally pin the tool with the `tool` key.
 3. Copy the templates: `AGENTS.md`, `BASE-CONFORMANCE.md`, the base specification copy under `docs/base-spec/`, `scripts/verify` and `tools/Containerfile.verify`.
 4. Write `docs/REQUIREMENTS.md`, `docs/ARCHITECTURE.md`, `CHANGELOG.md` and `README.md`; tests cite requirements with `# req: ID`. Shell test suites write JUnit XML with `templates/test/junit.sh`.
 5. Seed the graph (L2) with `python3 tools/instrumentum.pyz graph add-node …` and `graph add-edge …`.
 6. `scripts/verify --prepare` once, with network; then `scripts/verify` offline. It ends in `VERIFIED (Ln)` or `UNVERIFIED (Ln)`.
 
-Add `.tmp/` to `.gitignore`. List existing violations in the debt section of `BASE-CONFORMANCE.md`; it only shrinks.
+The repository is a git repository whose main branch is `main` (`git init -b main`; another name goes in `oracles.main`). Add `.tmp/` to `.gitignore`. List existing violations in the debt section of `BASE-CONFORMANCE.md`; it only shrinks.
 
 ## Orders
 
@@ -35,15 +35,15 @@ python3 -m instrumentum [--repo DIR] ORDER
 | `check` | every static gate of the declared level; prints the debt count and one summary per gate |
 | `run-tests [--junit F …] [--junit-out F]` | test outcome from JUnit XML, or from the built-in runner when no `--junit` is given |
 | `evals` | golden scenarios and invariants |
-| `lint` | linter output on stdin (ruff, shellcheck) |
+| `lint` | linter output on stdin (ruff, shellcheck); `ERA001` on a `# req:` or flow citation line is not counted (ADR-8) |
 | `secrets` | gitleaks JSON report on stdin |
 | `verdict [--expect A,B,…]` | summaries on stdin → `VERIFIED (Ln)` or `UNVERIFIED (Ln)` |
 | `catalog` | generated capability catalog and traceability matrix (Markdown) |
 | `id` | a new random 6-hex ID not present in the repository |
-| `spec-sync` | with network: newer releases of the base and of instrumentum |
+| `spec-sync [--check]` | with network: newer releases of the base and of instrumentum (`--check` is the name the base gives it; it never writes) |
 | `version` | prints `instrumentum X.Y.Z` |
 
-Exit codes: `0` success, `1` failures found (for `spec-sync`: new releases), `2` invalid usage, invalid configuration or unreadable input.
+Exit codes: `0` success, `1` failures found (for `spec-sync`: new releases), `2` invalid usage (including an argument the order does not define), invalid configuration or unreadable input.
 
 Failure line (stderr): `[FAIL] [rule R] OBJECT: expected E; observed O; action: A`.
 Summary line (stdout), one per gate: `== SUMMARY NAME: N OK, N FAIL, N SKIP ==`.
@@ -74,7 +74,7 @@ Every key is optional; defaults are the standard grammar of the base. A typo is 
   "sources": ["src/**/*.py"],
   "tests": ["tests/**/test_*.py"],
   "docs": ["*.md", "docs/**/*.md"],
-  "tool": {"path": "tools/instrumentum.pyz", "sha256_12": "0123456789ab", "version": "0.1.0"}
+  "tool": {"path": "tools/instrumentum.pyz", "sha256_12": "0123456789ab", "version": "0.1.1"}
 }
 ```
 
@@ -84,7 +84,7 @@ The full schema, with the meaning of each key, is in [`docs/ARCHITECTURE.md`](./
 
 ```
 scripts/verify --prepare    # once, with network
-scripts/verify              # offline: ends in VERIFIED (L2) or UNVERIFIED (L2)
+scripts/verify              # offline: ends in VERIFIED (L2) or UNVERIFIED (L2); also verifies evals/examples/minimal-l2 with the real images
 scripts/build               # reproducible instrumentum.pyz (default dist/instrumentum.pyz)
 scripts/build --check       # two builds must be byte-identical
 ```
@@ -152,6 +152,7 @@ Summary of [`AGENTS.md`](./AGENTS.md):
 - `[fn:e5766f]` project-derived.compute
 - `[fn:e737d8]` conformance.verify
 - `[fn:fd94c4]` verify.orchestrate
+- `[fn:b76f7e]` example.verify
 - `[fn:a03709]` template-verify.orchestrate
 
 ## License

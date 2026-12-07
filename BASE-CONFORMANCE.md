@@ -18,9 +18,9 @@ Mandatory-Base: v1.1.0 | Repo: https://github.com/diazluis2007/lex-mechanicum.gi
 - **Honest effects (rule 1):** by `ast` for Python; shell units by the shell adapter.
 - **Modules (rule 17, §6):** `module:core` ← `module:graph` ← `module:gates` ← `module:cli` ← `module:build` ← `module:tests`, seeded with `instrumentum graph add-node|add-edge`.
 - **Test ceilings (§7):** ≤ 5 tests per requirement, cyclomatic complexity ≤ 3 per test, ≤ 8 table rows, ≤ 500 ms per test, no skips, no file without tests. Properties live in `evals/invariants.py` with a fixed seed.
-- **Anti-slop lint (§7.6):** ruff `0.8.6` (`ghcr.io/astral-sh/ruff@sha256:62f2e1a04cc789d427e1fc476a823b5d0745b2ec24474c79d4923d3c1b572742`) with `F, B, BLE, ARG, ERA, PIE, S110, S112, RET, SIM`; shellcheck `0.10.0` (`docker.io/koalaman/shellcheck@sha256:0fa384f2a6171aef8aab2999a531c8c8158727d54a8f20157a5c3c51a734d6b2`). Disabled: `lint-disabled ruff:tests/:ERA001` (the `# req:` markers look like commented-out code).
+- **Anti-slop lint (§7.6):** ruff `0.8.6` (`ghcr.io/astral-sh/ruff@sha256:62f2e1a04cc789d427e1fc476a823b5d0745b2ec24474c79d4923d3c1b572742`) with `F, B, BLE, ARG, ERA, PIE, S110, S112, RET, SIM`; shellcheck `0.10.0` (`docker.io/koalaman/shellcheck@sha256:0fa384f2a6171aef8aab2999a531c8c8158727d54a8f20157a5c3c51a734d6b2`). Disabled: none; `ERA001` on a requirement or flow citation line is not counted by `instrumentum lint` (ADR-8, `dfd56e`).
 - **Secrets:** gitleaks `8.21.2` (`ghcr.io/gitleaks/gitleaks@sha256:0e99e8821643ea5b235718642b93bb32486af9c8162c8b8731f7cbdc951a7f46`) with `--redact`.
-- **Verification image:** `localhost/instrumentum-verify:1` from `tools/Containerfile.verify` (`python:3.11-slim` by digest and `git=1:2.39.5-0+deb12u3`).
+- **Verification images:** `localhost/instrumentum-verify:1` from `tools/Containerfile.verify` (`python:3.11-slim` by digest and `git=1:2.39.5-0+deb12u3`), and `localhost/minimal-l2-verify:1` from the example's own `tools/Containerfile.verify` (the copy of the template).
 - **Hermetic container (M8):** `podman run --rm --userns=keep-id --cap-drop=ALL --security-opt=no-new-privileges --read-only --tmpfs /tmp --network none -v "$PWD:/w:ro"`.
 - **Pressure round (A8):** 3 rounds against `scripts/verify` before delivering with the last diagnosis.
 
@@ -35,7 +35,7 @@ Mandatory-Base: v1.1.0 | Repo: https://github.com/diazluis2007/lex-mechanicum.gi
 | Publishing (R23 applied to instrumentum) | M7, S5 | — | `check` → `releases` (`9680c5`); `scripts/build --check` (`6694e0`) | active |
 | G-TRACE | M1, M2, R1–4, R6–11 | L2 | `check` → `trace` (`5b4580`, `41c54f`, `24c9b9`, `c9dfbf`) with the debt ratchet (`a04471`, `776bf2`); `catalog` (`cd41c6`) | active |
 | G-GRAPH | M9, M13, R16–20 | L2 | `instrumentum graph check` on the own graph (`8a98f8`) | active |
-| G-EVAL | Phase 8, R21 | L2 | `instrumentum evals` (`1967f5`): 4 golden scenarios and 6 invariants | active |
+| G-EVAL | Phase 8, R21 | L2 | `instrumentum evals` (`1967f5`): 4 golden scenarios and 6 invariants; the example repository verified end to end with the real images (`b76f7e`, summary `example`) | active |
 | G-CLONE | M2, R5 | L2 / L3 | 5a: unique `object.verb` (`5b4580`); 5b–5c planned (`d2a46b`, `d33e7f`) | 5a active, 5b–5c pending (L3) |
 | G-FLOW | M5, M13, R12–15 | L2 / L3 | static: `check` → `flows` (`7614bf`, `5e0a77`); runtime and span audit planned (`d7f589`) | static active, runtime pending (L3) |
 
@@ -57,13 +57,11 @@ Mandatory-Base: v1.1.0 | Repo: https://github.com/diazluis2007/lex-mechanicum.gi
 | M12 | Derived graph and catalog never saved | meets |
 | M13 | Clutter gate; every function has a production caller; flows cover every capability | meets |
 | M14 | No destructive operation outside `graph remove` | meets |
-| M15 | What is not verified is listed below | meets |
+| M15 | Every failure is actionable (rule, object, expected, observed, action); `graph neighbors`, `catalog`, `id` and the debt list answer locally what an agent would otherwise ask; what is not verified is listed below | meets |
 | M16 | ADR-1 to ADR-6 in `docs/REQUIREMENTS.md` | meets |
 
 ## Shrinking debt (rule 11)
 
-- `lint-disabled ruff:tests/:ERA001`: the `# req: ID` markers of the per-requirement test budget look like commented-out code.
-- `lint-disabled ruff:evals/:ERA001`: the same markers in the invariants and the example repositories.
 - `time tests/test_verify.py:test_verify_script_runs_every_gate=30000`: the one end-to-end test of `scripts/verify` builds the zipapp once per gate (about 10 s); every other case stays ≤ 500 ms.
 
 ## Base release evaluation log

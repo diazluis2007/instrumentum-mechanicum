@@ -1,5 +1,6 @@
 {
   "sources": ["src/**/*.py"],
   "tests": ["tests/**/test_*.py"],
-  "docs": ["docs/**/*.md"]
+  "docs": ["docs/**/*.md"],
+  "hooks": []
 }

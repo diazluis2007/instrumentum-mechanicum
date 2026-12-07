@@ -13,7 +13,7 @@ Python >= 3.11, standard library only. Third-party tools (ruff, shellcheck, gitl
 Full detail: [`templates/README.md`](./templates/README.md) (in Spanish: [`templates/README.es.md`](./templates/README.es.md)).
 
 1. Copy `instrumentum.pyz` from a release tag to `tools/instrumentum.pyz` (`curl -fsSL https://raw.githubusercontent.com/diazluis2007/instrumentum-mechanicum/vX.Y.Z/instrumentum.pyz -o tools/instrumentum.pyz`). `sha256sum` of it must start with the `sha256_12` of that version in `releases-manifest.json` (and in the tag message). Never edit it.
-2. Write `instrumentum.json` at the root (start from `templates/instrumentum.json`). Unknown keys are errors. Optionally pin the tool with the `tool` key.
+2. Write `instrumentum.json` at the root (start from `templates/instrumentum.json`); list in `hooks` the functions only outside code calls (a library's public API, entry points). Unknown keys are errors. Optionally pin the tool with the `tool` key.
 3. Copy the templates: `AGENTS.md`, `BASE-CONFORMANCE.md`, the base specification copy under `docs/base-spec/`, `scripts/verify` and `tools/Containerfile.verify`.
 4. Write `docs/REQUIREMENTS.md`, `docs/ARCHITECTURE.md`, `CHANGELOG.md` and `README.md`; tests cite requirements with `# req: ID`. Shell test suites write JUnit XML with `templates/test/junit.sh`.
 5. Seed the graph (L2) with `python3 tools/instrumentum.pyz graph add-node …` and `graph add-edge …`.

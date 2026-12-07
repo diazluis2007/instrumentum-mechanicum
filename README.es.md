@@ -13,7 +13,7 @@ Python >= 3.11, solo biblioteca estándar. Las herramientas de terceros (ruff, s
 Detalle completo: [`templates/README.es.md`](./templates/README.es.md) (en inglés: [`templates/README.md`](./templates/README.md)).
 
 1. Copie `instrumentum.pyz` de una etiqueta de versión a `tools/instrumentum.pyz` (`curl -fsSL https://raw.githubusercontent.com/diazluis2007/instrumentum-mechanicum/vX.Y.Z/instrumentum.pyz -o tools/instrumentum.pyz`). El `sha256sum` del archivo debe empezar por el `sha256_12` de esa versión en `releases-manifest.json` (y en el mensaje de la etiqueta). Nunca lo edite.
-2. Escriba `instrumentum.json` en la raíz (parta de `templates/instrumentum.json`). Las claves desconocidas son errores. Opcionalmente fije la herramienta con la clave `tool`.
+2. Escriba `instrumentum.json` en la raíz (parta de `templates/instrumentum.json`); liste en `hooks` las funciones que solo llama código de fuera (la API pública de una biblioteca, puntos de entrada). Las claves desconocidas son errores. Opcionalmente fije la herramienta con la clave `tool`.
 3. Copie las plantillas: `AGENTS.md`, `BASE-CONFORMANCE.md`, la copia de la especificación base en `docs/base-spec/`, `scripts/verify` y `tools/Containerfile.verify`.
 4. Escriba `docs/REQUIREMENTS.md`, `docs/ARCHITECTURE.md`, `CHANGELOG.md` y `README.md`; las pruebas citan requisitos con `# req: ID`. Las suites de pruebas en shell escriben JUnit XML con `templates/test/junit.sh`.
 5. Siembre el grafo (L2) con `python3 tools/instrumentum.pyz graph add-node …` y `graph add-edge …`.

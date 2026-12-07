@@ -70,7 +70,7 @@ example() {
   out="$([ "$r" -eq 0 ] && (cd "$d" && bash scripts/verify) 2>&1)" || r=1
   printf '%s\n' "$out" | grep -q '^VERIFIED (L2)$' || r=1
   [ "$r" -eq 0 ] || echo "[FAIL] [rule be7b3e] $EXAMPLE: expected VERIFIED (L2) with the real images; observed $(printf '%s' "$out" | grep -m1 '^\[FAIL\]\|VERIFIED' || echo 'no verdict'); action: run it in $d"
-  [ "$r" -ne 0 ] || rm -rf "$d"
+  [ "$r" -ne 0 ] || { rm -rf "$d"; rmdir .tmp 2>/dev/null; }
   echo "== SUMMARY example: $((r == 0 ? 1 : 0)) OK, $r FAIL, 0 SKIP =="
 }
 

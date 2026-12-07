@@ -27,7 +27,7 @@ One section per element: **Current state** (read from the system) and at most th
 
 **Current state:** `scripts/build` makes a byte-reproducible `instrumentum.pyz`; `scripts/verify` runs every gate offline in rootless containers, verifies the example repository end to end with the real images and ends in `VERIFIED (Ln)` or `UNVERIFIED (Ln)`; `templates/` holds what an adopting project copies.
 **Latest changes:**
-- 2026-12-07 · fixed: `example.verify` (`b76f7e`) verifies a fresh copy of `evals/examples/minimal-l2` with the built artifact and the real pinned images (`be7b3e`); `templates/BASE-CONFORMANCE.md` starts with the `Mandatory-Base` line that rule 22 compares, carries the base's M1–M16 titles and a tag-granularity line (§16.1); the adoption guide gives the download commands, the `main` branch and the `evals/` needed from L2.
+- 2026-12-07 · fixed: `example.verify` (`b76f7e`) verifies a fresh copy of `evals/examples/minimal-l2` with the built artifact and the real pinned images (`be7b3e`); `templates/BASE-CONFORMANCE.md` starts with the `Mandatory-Base` line that rule 22 compares, carries the base's M1–M16 titles and a tag-granularity line (§16.1); the adoption guide gives the download commands, the `main` branch, `hooks` for functions only outside code calls and the `evals/` needed from L2.
 - 2026-12-07 · fixed: shellcheck runs with `-P SCRIPTDIR` in `scripts/verify` and its template, so relative `source` lines are followed.
 - 2026-12-07 · added: the verification template runs the project's own steps (`CONTAINER_STEPS`, `HOST_STEPS`) and lets it replace built-in gates (`SKIP_GATES`), with its tags (`e471db`, `a18ef5`, `b45e7f`, `a03709`, `4e7c09`).
 

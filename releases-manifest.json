@@ -1,7 +1,16 @@
 {
   "schema_version": "1.0",
-  "latest_version": "0.3.0",
+  "latest_version": "0.4.0",
   "releases": [
+    {
+      "version": "0.4.0",
+      "tag": "v0.4.0",
+      "released_at": "2026-12-07",
+      "breaking": false,
+      "sha256_12": "7af3529caa37",
+      "summary": "L3 runtime gates (ADR-11): `trace --out F -- CMD` records, per test case, the calls into the project's Python functions (a profiler in every Python process of the run); `runtime --trace F` judges rule 13 with observed callers added to the static ones, rule 14 (flow tests mock only external modules) and rule 15 (every unconditional declared span observed, no undeclared detour to a capability with effects). The template runs both at L3; a new example, minimal-l3, reaches VERIFIED (L3); this repository declares L3.",
+      "migration_notes": "Replace tools/instrumentum.pyz and its sha256_12/version. At L3: copy the new templates/scripts/verify (it runs clones, trace and runtime) and fix the spans of your flows from what runtime reports; at L3 `check` no longer reports static rule-13 callers (runtime does, with the observed ones). L1/L2 projects: nothing changes."
+    },
     {
       "version": "0.3.0",
       "tag": "v0.3.0",

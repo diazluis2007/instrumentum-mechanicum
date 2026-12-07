@@ -4,7 +4,7 @@
 
 ## Propósito
 
-`instrumentum` es el conjunto de herramientas único de [lex-mechanicum](https://github.com/diazluis2007/lex-mechanicum). Un solo artefacto (`instrumentum.pyz`), un archivo de configuración (`instrumentum.json`) y los archivos de `templates/` dan a cualquier proyecto las compuertas de los niveles **L1** y **L2** (L3 está previsto: mientras tanto, un proyecto en L3 aporta los resúmenes `clones` y `runtime` con pasos propios) sin escribir código de gobernanza: ningún proyecto necesita scripts propios de trazabilidad, grafo, presupuesto de pruebas ni veredicto.
+`instrumentum` es el conjunto de herramientas único de [lex-mechanicum](https://github.com/diazluis2007/lex-mechanicum). Un solo artefacto (`instrumentum.pyz`), un archivo de configuración (`instrumentum.json`) y los archivos de `templates/` dan a cualquier proyecto las compuertas de los niveles **L1** y **L2** (L3: `clones` desde v0.3.0; hasta que salga la auditoría en ejecución, un proyecto en L3 aporta el resumen `runtime` con un paso propio) sin escribir código de gobernanza: ningún proyecto necesita scripts propios de trazabilidad, grafo, presupuesto de pruebas ni veredicto.
 
 Python >= 3.11, solo biblioteca estándar. Las herramientas de terceros (ruff, shellcheck, gitleaks, …) nunca son instaladas ni ejecutadas por instrumentum: `scripts/verify` las ejecuta en contenedores con versión fijada y envía su salida a él.
 
@@ -41,6 +41,7 @@ python3 -m instrumentum [--repo DIR] ORDER
 | `catalog` | catálogo de capacidades generado y matriz de trazabilidad (Markdown) |
 | `id` | un nuevo ID aleatorio de 6 hex que no está presente en el repositorio |
 | `spec-sync [--check]` | con red: versiones más nuevas de la base y de instrumentum (`--check` es el nombre que le da la base; nunca escribe) |
+| `clones` | L3: clones estructurales (regla 5b) y de comportamiento (5c, funciones puras anotadas de Python sobre entradas con semilla), menos los pares de `## Allowed clones (rule 5)` |
 | `version` | imprime `instrumentum X.Y.Z` |
 
 Códigos de salida: `0` éxito, `1` fallos encontrados (para `spec-sync`: nuevas versiones), `2` uso inválido (incluido un argumento que la orden no define), configuración inválida o entrada no legible.
@@ -62,9 +63,10 @@ El nivel proviene de la línea 1 de `AGENTS.md` (`Level: Ln`); `check` ejecuta s
 | `trace`, `flows` | `check` | L2 |
 | `graph` | `scripts/verify` alrededor de `graph check` | L2 |
 | `evals` | `evals` | L2 |
-| `clones`, `runtime` | un paso del proyecto (instrumentum todavía no los produce) | L3 |
+| `clones` | `clones` | L3 |
+| `runtime` | un paso del proyecto (instrumentum todavía no lo produce; previsto en v0.4.0) | L3 |
 
-`verdict` informa `VERIFIED (Ln)` solo cuando todos los resúmenes esperados están presentes, con cero fallos y cero omitidos, e imprime antes el conteo de deuda y los requisitos planificados. Una cabecera sin `Level` es L3: sin los resúmenes `clones` y `runtime` el veredicto es `UNVERIFIED (L3)` (ADR-9). Las pruebas omitidas imprimen su radio de impacto (`[SKIP] …`).
+`verdict` informa `VERIFIED (Ln)` solo cuando todos los resúmenes esperados están presentes, con cero fallos y cero omitidos, e imprime antes el conteo de deuda y los requisitos planificados. Una cabecera sin `Level` es L3: sin el resumen `runtime` (y `clones`, que `scripts/verify` corre en L3) el veredicto es `UNVERIFIED (L3)` (ADR-9). Las pruebas omitidas imprimen su radio de impacto (`[SKIP] …`).
 
 ## Configuración
 
@@ -75,7 +77,7 @@ Cada clave es opcional; los valores por defecto son la gramática estándar de l
   "sources": ["src/**/*.py"],
   "tests": ["tests/**/test_*.py"],
   "docs": ["*.md", "docs/**/*.md"],
-  "tool": {"path": "tools/instrumentum.pyz", "sha256_12": "0123456789ab", "version": "0.2.0"}
+  "tool": {"path": "tools/instrumentum.pyz", "sha256_12": "0123456789ab", "version": "0.3.0"}
 }
 ```
 
@@ -156,6 +158,8 @@ Resumen de [`AGENTS.md`](./AGENTS.md):
 - `[fn:fd94c4]` verify.orchestrate
 - `[fn:b76f7e]` example.verify
 - `[fn:a03709]` template-verify.orchestrate
+- `[fn:2916ad]` clones.verify
+- `[fn:7ff8e9]` behaviour.compute
 
 ## Licencia
 

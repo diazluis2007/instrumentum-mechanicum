@@ -20,7 +20,7 @@ SHELL_FILES=(scripts/verify)           # empty: shellcheck is not run
 TEST_CMD=()                            # empty: built-in runner; else a command (run in IMG) that writes JUnit XML to /tmp/junit
 CONTAINER_STEPS=()  # commands run in IMG like the gates (each a string run with sh -c); their == SUMMARY lines reach the verdict
 HOST_STEPS=()       # commands run on the host from the root (each a string run with bash -c); same, for steps that need the host
-SKIP_GATES=()       # built-in gates replaced by a project step: check tests evals graph lint secrets
+SKIP_GATES=()       # built-in gates replaced by a project step: check tests evals graph clones lint secrets
 ISO=(--rm --userns=keep-id --cap-drop=ALL --security-opt=no-new-privileges --security-opt=label=disable
      --read-only --tmpfs /tmp --network none -v "$PWD:/w:ro" -w /w)
 
@@ -67,6 +67,9 @@ gates() {
       grep '^\[FAIL\]' "$t/graph.txt"
       echo "== SUMMARY graph: $((r == 0 ? 1 : 0)) OK, $((r == 0 ? 0 : 1)) FAIL, 0 SKIP =="
     fi
+  fi
+  if [ "$level" -ge 3 ]; then
+    skipped clones || podman run "${ISO[@]}" "$IMG" python3 "$INSTRUMENTUM" clones
   fi
   : > "$t/lint.in"
   if ! skipped lint; then

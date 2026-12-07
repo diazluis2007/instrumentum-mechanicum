@@ -49,6 +49,7 @@ gates() {
     grep '^\[FAIL\]' "$t/graph.txt"
     echo "== SUMMARY graph: $((r == 0 ? 1 : 0)) OK, $((r == 0 ? 0 : 1)) FAIL, 0 SKIP =="
   fi
+  podman run "${ISO[@]}" "$IMG" sh -c "$RUN clones"
   { podman run "${ISO[@]}" "$RUFF_IMG" check --no-cache --isolated --select "$RUFF_RULES" --output-format concise "${RUFF_PATHS[@]}"
     podman run "${ISO[@]}" "$SHELLCHECK_IMG" -x -P SCRIPTDIR -f gcc "${SHELL_FILES[@]}"; } > "$t/lint.in" 2>&1
   podman run -i "${ISO[@]}" "$IMG" sh -c "$RUN lint" < "$t/lint.in"

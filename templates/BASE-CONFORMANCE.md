@@ -50,6 +50,12 @@ Status is one of `meets`, `partial`, `pending`, `n/a`. Each row key appears exac
 
 (no entries)
 
+## Allowed clones (rule 5)
+
+> Verifier-owned (L3): clone pairs accepted on purpose, one line each: `` - `FILE:QUALNAME, FILE:QUALNAME`: reason ``. A listed pair that is no longer a clone fails.
+
+(no entries)
+
 ## Upstream evaluation log (§0.4, §16.2)
 
 | Upstream tag | Evaluated | Decision (`ADOPTED` \| `DEFERRED` \| `SKIPPED`) | Reasoning (4 gates) |

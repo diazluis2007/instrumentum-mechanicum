@@ -35,8 +35,8 @@ Mandatory-Base: v1.1.0 | Repo: https://github.com/diazluis2007/lex-mechanicum.gi
 | Publishing (R23 applied to instrumentum) | M7, S5 | — | `check` → `releases` (`9680c5`); `scripts/build --check` (`6694e0`) | active |
 | G-TRACE | M1, M2, R1–4, R6–11 | L2 | `check` → `trace` (`5b4580`, `41c54f`, `24c9b9`, `c9dfbf`) with the debt ratchet (`a04471`, `776bf2`); `catalog` (`cd41c6`) | active |
 | G-GRAPH | M9, M13, R16–20 | L2 | `instrumentum graph check` on the own graph (`8a98f8`) | active |
-| G-EVAL | Phase 8, R21 | L2 | `instrumentum evals` (`1967f5`): 4 golden scenarios and 6 invariants; the example repository verified end to end with the real images (`b76f7e`, summary `example`) | active |
-| G-CLONE | M2, R5 | L2 / L3 | 5a: unique `object.verb` (`5b4580`); 5b–5c planned (`d2a46b`, `d33e7f`) | 5a active, 5b–5c pending (L3) |
+| G-EVAL | Phase 8, R21 | L2 | `instrumentum evals` (`1967f5`): 4 golden scenarios and 7 invariants; the example repository verified end to end with the real images (`b76f7e`, summary `example`) | active |
+| G-CLONE | M2, R5 | L2 / L3 | 5a: unique `object.verb` (`5b4580`); 5b–5c: `instrumentum clones` (`2916ad`, `7ff8e9`), run by `scripts/verify` although this repository declares L2 | active |
 | G-FLOW | M5, M13, R12–15 | L2 / L3 | static: `check` → `flows` (`7614bf`, `5e0a77`); runtime and span audit planned (`d7f589`) | static active, runtime pending (L3) |
 
 ## Core commandments (M1–M16)
@@ -44,7 +44,7 @@ Mandatory-Base: v1.1.0 | Repo: https://github.com/diazluis2007/lex-mechanicum.gi
 | # | How it is met | Status |
 |---|---|---|
 | M1 | Requirements with a falsifiable criterion in `docs/REQUIREMENTS.md`; criterion red in its own commit before producing; rule 8/9 checks | meets |
-| M2 | Tag per unit, unique ID and `object.verb`, generated catalog; no structural clone detection yet (5b, L3) | partial |
+| M2 | Tag per unit, unique ID and `object.verb`, generated catalog; structural and behavioural clones checked by `clones` (one allowed pair, listed below) | meets |
 | M3 | Every check is code; lint and images pinned by digest | meets |
 | M4 | Timeouts on every subprocess (git, derive_command, evals steps, build); bounded graph queries; linear derivation (scale invariants) | meets |
 | M5 | Tests by behaviour, seeded invariants, deliberate alterations of every requirement recorded in the commits; no mutation-testing tool yet (planned `d52240`) | partial |
@@ -64,6 +64,10 @@ Mandatory-Base: v1.1.0 | Repo: https://github.com/diazluis2007/lex-mechanicum.gi
 
 - `time tests/test_verify.py:test_verify_script_runs_every_gate=30000`: the one end-to-end test of `scripts/verify` builds the zipapp once per gate (about 10 s); every other case stays ≤ 500 ms.
 
+## Allowed clones (rule 5)
+
+- `scripts/verify:verify, templates/scripts/verify:verify`: the template is this repository's own verification script with the build step replaced by the pinned artifact; both stay in step on purpose (`be7b3e` checks the example's copy).
+
 ## Base release evaluation log
 
 | Version | Date | Decision | Reasoning |
@@ -72,5 +76,6 @@ Mandatory-Base: v1.1.0 | Repo: https://github.com/diazluis2007/lex-mechanicum.gi
 
 ## Not verified yet
 
-- JavaScript/TypeScript and Go adapters (planned `cabfdf`, v0.2).
-- Structural and behavioural clones (5b–5c), mutation reports and runtime span audit (L3, v0.3).
+- JavaScript/TypeScript and Go adapters (planned `cabfdf`).
+- Runtime reachability and span audit (rules 13–15 at run time, planned `d7f589`, v0.4.0) and mutation reports (`d52240`).
+- Rule 5c probes only annotated pure functions: 10 of this repository are not probed (reported by `clones`).

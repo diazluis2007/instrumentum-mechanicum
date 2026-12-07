@@ -102,7 +102,7 @@ Update:
 
 | Check | Status | What to do |
 |---|---|---|
-| structural clones (rule 5b) and behavioural clones (5c) | L3, planned (`d2a46b`, `d33e7f`) | at L3, keep your own check as a project step that prints `== SUMMARY clones: …` (the verdict requires it, `36391d`), or declare L2 |
+| behavioural clones (5c) of non-Python code | L3, later (`cabfdf`) | `clones` covers Python (5b, 5c) and shell (5b); for other languages keep your own check as a project step and put `clones` in `SKIP_GATES` |
 | runtime flow audit against real traces (rules 13–15 at run time) | L3, planned (`d7f589`) | the same with a step that prints `== SUMMARY runtime: …` |
 | committed generated documents | not produced by design (M12) | `instrumentum catalog` on demand |
 

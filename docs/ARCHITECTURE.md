@@ -59,6 +59,7 @@ Failure line (stderr): `[FAIL] [rule R] OBJECT: expected E; observed O; action: 
 | `catalog` | generated catalog and traceability matrix (Markdown, stdout) |
 | `id` | a new random 6-hex ID not present in the repository |
 | `spec-sync [--check]` | with network: newer releases of the base and of instrumentum; rc 1 new, 0 up to date, 2 unreadable; `--check` (the base's name, rule 23) changes nothing; a withdrawn release is reported as ignored |
+| `clones` | L3 clone gates (ADR-10): structural clones of Python and shell units (rule 5b) and behavioural clones of pure annotated Python functions run on seeded inputs (rule 5c), minus the verifier's `## Allowed clones (rule 5)` and `clone A~B` debt; prints `clones: N pure functions not probed (no annotations)` when N > 0; summary `clones`. It imports the probed modules in a subprocess: run it offline in the verification container |
 | `version` | prints `instrumentum X.Y.Z` |
 
 ### Gates, summaries and levels
@@ -79,7 +80,7 @@ The level is read from line 1 of the agents document (`Level: Ln`; absent means 
 | `flows` | `check` | L2 | R12, R13 (flows and static callers), R14 citation (optional), S4 externals (optional) |
 | `graph` | `scripts/verify` around `graph check` | L2 | R16–R20 |
 | `evals` | `evals` | L2 | R21 |
-| `clones` | a project step (not provided by instrumentum yet) | L3 | R5b–5c |
+| `clones` | `clones` | L3 | R5b–5c |
 | `runtime` | a project step (not provided by instrumentum yet) | L3 | R13–15 at run time |
 
 Rule 11 (debt) is applied to the findings of every gate of `check` before printing; stale debt items are reported in the summary of the gate that owns their kind (`hygiene` for `[rule N] object` entries).
@@ -140,7 +141,9 @@ Every key is optional; the defaults below are the standard grammar of the base (
   "rules": {"effects": {"python": true, "shell": false}, "bindings": "reach", "granularity": "public", "intent_similarity": null,
             "callers": "all", "externals": null},
   "evals": {"scenarios": "evals/scenarios", "invariants": ["evals/invariants.py"], "command": null, "display": "instrumentum", "timeout": 30},
-  "verify": {"extra_summaries": []}
+  "verify": {"extra_summaries": []},
+  "clones": {"threshold": 0.85, "min_tokens": 30, "shingle": 5, "min_statements": 3, "probes": 100, "seed": 20261207,
+             "call_ms": 200, "timeout": 60}
 }
 ```
 
@@ -168,6 +171,7 @@ Meaning of the keys:
 - `rules.effects`: which adapters check honest effects. `rules.bindings`: `reach` (the cited test file reaches the capability through the derived `calls` graph from the units it names) or `mention` (the cited test file contains, as plain text, the unit, its ID, its file name or stem, or its `object.verb`, and cites one of the tag's requirements; weaker than `reach`, for languages without a call graph). `rules.intent_similarity`: null or a threshold for rule 5a word similarity of summaries (Jaccard on lower-case words) between capabilities that do not name each other in `distinct_from`. `rules.callers`: `all` (every function of the sources) or `tagged` (only tagged function units). `rules.externals`: null or `{"section": HEADING}`: the IDs of the first column of that table in the requirements document and the `ext:` nodes of the stored graph match one to one.
 - `evals`: scenario directory, invariant files, `command` (optional: the argv of the project's program that each scenario step is appended to, relative paths resolved from the root, for example `["bash", "bin/tool"]`; null runs instrumentum itself), the display name of the program in transcripts, step timeout.
 - `verify.extra_summaries`: additional summaries the verdict requires.
+- `clones` (L3, ADR-10): rule 5b compares units of at least `min_tokens` normalized tokens by the Jaccard similarity of their `shingle`-token shingles (MinHash bands give candidates, the exact similarity decides) and fails at `threshold` or above; rule 5c probes tagged top-level Python functions with `effects: none`, more than `min_statements` statements and supported annotations (int, float, str, bool, None, `list[...]`, `dict[str, ...]`, `Optional`/`X | None`), grouped by signature, on boundary inputs plus `probes` inputs from `seed`, with `call_ms` per call and `timeout` for the whole probe. A pair is a behavioural clone when every output (value, floats to 12 significant digits, or exception type) agrees and the generated inputs returned at least two different values. The verifier lists accepted pairs as `` - `FILE:QUALNAME, FILE:QUALNAME`: reason `` under `## Allowed clones (rule 5)` in the conformance document; a listed pair that is no longer a clone fails.
 
 ### Tags
 
@@ -239,6 +243,9 @@ Each flow lists, in `spans`, the expected call edges (`->?` = conditional); the 
 
 [fl:9fbf38] evals.run_flow: instrumentum evals → golden transcripts and invariants compared
   trigger: instrumentum evals · spans: e0bd8c -> 1967f5, 1967f5 -> 566a5e · output: == SUMMARY evals … with the first differing line · verification: tests/test_evals_sync.py · requirement: ab18fe
+
+[fl:eab918] clones.find_flow: instrumentum clones → structural and behavioural clone pairs the verifier did not allow
+  trigger: instrumentum clones · spans: e0bd8c -> 2916ad, 2916ad -> 7ff8e9, 2916ad -> 566a5e · output: == SUMMARY clones … with one failure per clone pair · verification: tests/test_clones.py · requirement: d2a46b,d33e7f
 
 [fl:6419c7] repo.inspect_flow: instrumentum catalog, id or spec-sync → generated catalog, a new ID or newer releases
   trigger: instrumentum catalog · spans: e0bd8c ->? cd41c6, e0bd8c ->? 39b13d, e0bd8c ->? d82b68 · output: Markdown on stdout, one ID, or release lines with rc 1/0/2 · verification: tests/test_tools.py · requirement: 78d687,7a6fa3,9b5d30

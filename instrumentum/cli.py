@@ -19,6 +19,7 @@ from instrumentum.graph import graph_main
 from instrumentum.model import Project
 from instrumentum.report import Finding, emit_summary
 from instrumentum.tools.catalog import compute_catalog
+from instrumentum.tools.clones import verify_clones
 from instrumentum.tools.evals import run_evals
 from instrumentum.tools.ids import create_id
 from instrumentum.tools.lint import verify_lint
@@ -28,7 +29,7 @@ from instrumentum.tools.specsync import spec_sync
 from instrumentum.tools.verdict import emit_verdict
 
 USAGE = ("usage: instrumentum [--repo DIR] ORDER\n  orders: graph SUB…, check, run-tests [--junit F…] [--junit-out F], evals, lint, "
-         "secrets, verdict [--expect A,B], catalog, id, spec-sync [--check], version")
+         "secrets, verdict [--expect A,B], clones, catalog, id, spec-sync [--check], version")
 L1_GATES = ("spec", "testing", "oracles", "hygiene", "releases")
 L2_GATES = ("trace", "flows")
 
@@ -81,7 +82,7 @@ def _options(args: list[str], names: tuple[str, ...]) -> dict[str, list[str]]:
     return out
 
 
-_NO_ARGUMENTS = ("check", "evals", "lint", "secrets", "catalog", "id", "version")
+_NO_ARGUMENTS = ("check", "evals", "lint", "secrets", "catalog", "id", "version", "clones")
 
 
 def _reject_extra(order: str, args: list[str]) -> None:
@@ -115,6 +116,8 @@ def _dispatch(order: str, args: list[str], root: Path) -> int:
         o = _options(args, ("--expect",))
         expect = [x for v in o["--expect"] for x in v.split(",") if x]
         return emit_verdict(project, sys.stdin.read(), expect)
+    if order == "clones":
+        return verify_clones(project)
     if order == "catalog":
         print("\n".join(compute_catalog(project)))
         return 0

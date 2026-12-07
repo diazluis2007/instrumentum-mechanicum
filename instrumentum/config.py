@@ -57,6 +57,8 @@ DEFAULTS: dict = {
     "evals": {"scenarios": "evals/scenarios", "invariants": ["evals/invariants.py"], "display": "instrumentum", "timeout": 30,
               "command": None},
     "verify": {"extra_summaries": []},
+    "clones": {"threshold": 0.85, "min_tokens": 30, "shingle": 5, "min_statements": 3, "probes": 100, "seed": 20261207,
+               "call_ms": 200, "timeout": 60},
 }
 
 # Shapes of the keys whose default is null: name → type, or a dict of allowed sub-keys.

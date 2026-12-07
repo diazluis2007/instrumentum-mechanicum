@@ -54,6 +54,24 @@ class GraphConfigTest(unittest.TestCase):
         self.assertRegex(out, r"(?m)^graph: \d+ nodes?, \d+ edges?; \d+ failures?$")
         self.assertNotIn("instrumentum: config:", err)
 
+    def test_add_node_writes_the_canonical_stored_layer(self):
+        # req: 001843
+        repo = make_repo(self.tmp)
+        rc, _, err = run(["graph", "add-node", "--id", "module:api", "--type", "module", "--title", "API", "--ref", "src/"], repo, main=main)
+        stored = parse_lines((repo / "docs/project-graph.jsonl").read_text(encoding="utf-8"))
+        self.assertEqual(rc, 0, err)
+        self.assertTrue(has_subset(stored, {"k": "node", "id": "module:api", "type": "module"}))
+
+    def test_neighbors_reports_who_depends_on_a_node(self):
+        # req: 001843
+        repo = make_repo(self.tmp)
+        run(["graph", "add-node", "--id", "ext:pg", "--type", "external", "--title", "PostgreSQL"], repo, main=main)
+        run(["graph", "add-node", "--id", "module:api", "--type", "module", "--title", "API", "--ref", "src/"], repo, main=main)
+        run(["graph", "add-edge", "--from", "module:api", "--rel", "depends_on", "--to", "ext:pg"], repo, main=main)
+        rc, out, err = run(["graph", "neighbors", "--id", "ext:pg", "--dir", "in"], repo, main=main)
+        self.assertEqual(rc, 0, err)
+        self.assertIn("module:api", out)
+
     def test_graph_usage_error_uses_the_instrumentum_prefix(self):
         # req: 001843
         repo = make_repo(self.tmp, files={"instrumentum.json": '{"sourcs": []}'})

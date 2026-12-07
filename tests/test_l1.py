@@ -365,6 +365,14 @@ class LevelTest(Base):
         _, _, out, _ = self.check(files)
         self.assertTrue((L1_NAMES | {"trace", "flows"}).issubset(set(summaries(out))))
 
+    def test_l3_leaves_static_callers_to_runtime(self):
+        # req: b0224f
+        orphan = {"src/app.py": support.valid_files()["src/app.py"] + "\n\ndef orphan():\n    return 1\n"}
+        _, _, _, err_l2 = self.check(orphan, sub="l2")
+        _, _, _, err_l3 = self.check(orphan, level="L3", sub="l3")
+        callers = [[f for f in failures(err) if "[rule 13] src/app.py orphan" in f] for err in (err_l2, err_l3)]
+        self.assertEqual([len(x) for x in callers], [1, 0])
+
 
 if __name__ == "__main__":
     unittest.main()

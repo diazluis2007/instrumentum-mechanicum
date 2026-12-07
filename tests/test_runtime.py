@@ -84,9 +84,8 @@ class RuntimeCallersTest(RuntimeCase):
         # req: d7f589
         seen = self.runtime([FLOW_EDGE, edge("src/app.py:report", "src/app.py:hidden")])
         unseen = self.runtime([FLOW_EDGE])
-        _, _, check_err = run(["check"], seen[3], main=main)
-        hidden = [lines_with(err, "[rule 13] src/app.py hidden") for err in (seen[2], unseen[2], check_err)]
-        self.assertEqual([len(x) for x in hidden], [0, 1, 0], msg=seen[2] + unseen[2])
+        hidden = [lines_with(err, "[rule 13] src/app.py hidden") for err in (seen[2], unseen[2])]
+        self.assertEqual([len(x) for x in hidden], [0, 1], msg=seen[2] + unseen[2])
 
 
 class SpanAuditTest(RuntimeCase):

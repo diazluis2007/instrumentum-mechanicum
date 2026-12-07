@@ -9,7 +9,18 @@ import support
 from instrumentum.cli import main
 from support import failures, make_repo, run, summaries
 
-FLOW_EDGE = {"caller": "src/app.py:report", "callee": "src/app.py:add", "test": "tests/test_app.py"}
+CASE = "AppTest.test_report"
+FLOW_EDGE = {"caller": "src/app.py:report", "callee": "src/app.py:add", "test": "tests/test_app.py", "case": CASE}
+SUB_TEST = '''import subprocess
+import sys
+import unittest
+
+
+class SubTest(unittest.TestCase):
+    def test_sub(self):
+        code = "import sys; sys.path.insert(0, 'src'); import app; print(app.report(1, 2))"
+        self.assertEqual(subprocess.run([sys.executable, "-c", code], check=False).returncode, 0)
+'''
 EXTRA = '''
 
 def hidden():
@@ -27,13 +38,17 @@ def _mid(a, b):
 '''
 
 
+def lines_with(err: str, text: str) -> list[str]:
+    return [f for f in failures(err) if text in f]
+
+
 def app(eff: str = "write") -> str:
     body = "with open('sum.txt', 'w') as f:\n        f.write(str(n))" if eff == "write" else "return str(n)"
     return support._APP.replace("\n\nif __name__", EXTRA.format(eff=eff, body=body) + "\n\nif __name__")
 
 
-def edge(caller: str, callee: str, test: str = "tests/test_app.py") -> dict:
-    return {"caller": caller, "callee": callee, "test": test}
+def edge(caller: str, callee: str, case: str = CASE, test: str = "tests/test_app.py") -> dict:
+    return {"caller": caller, "callee": callee, "test": test, "case": case}
 
 
 class RuntimeCase(unittest.TestCase):
@@ -53,7 +68,7 @@ class RuntimeCase(unittest.TestCase):
 class TraceTest(RuntimeCase):
     def test_trace_records_the_calls_of_the_tests(self):
         # req: d7f589
-        repo = make_repo(self.tmp, "L3", git_repo=False)
+        repo = make_repo(self.tmp, "L3", {"tests/test_sub.py": SUB_TEST}, git_repo=False)
         out = self.tmp / "t.jsonl"
         rc, _, err = run(["trace", "--out", str(out), "--", sys.executable, "-m", "unittest", "discover", "-s", "tests", "-q"],
                          repo, main=main)
@@ -61,6 +76,7 @@ class TraceTest(RuntimeCase):
         self.assertEqual(rc, 0, msg=err)
         self.assertIn(FLOW_EDGE, lines)
         self.assertIn(edge("test:tests/test_app.py", "src/app.py:report"), lines)
+        self.assertIn(edge("src/app.py:report", "src/app.py:add", "SubTest.test_sub", "tests/test_sub.py"), lines)
 
 
 class RuntimeCallersTest(RuntimeCase):
@@ -69,9 +85,8 @@ class RuntimeCallersTest(RuntimeCase):
         seen = self.runtime([FLOW_EDGE, edge("src/app.py:report", "src/app.py:hidden")])
         unseen = self.runtime([FLOW_EDGE])
         _, _, check_err = run(["check"], seen[3], main=main)
-        self.assertFalse([f for f in failures(seen[2]) if "[rule 13] src/app.py hidden" in f], msg=seen[2])
-        self.assertTrue([f for f in failures(unseen[2]) if "[rule 13] src/app.py hidden" in f], msg=unseen[2])
-        self.assertFalse([f for f in failures(check_err) if "[rule 13] src/app.py hidden" in f])
+        hidden = [lines_with(err, "[rule 13] src/app.py hidden") for err in (seen[2], unseen[2], check_err)]
+        self.assertEqual([len(x) for x in hidden], [0, 1, 0], msg=seen[2] + unseen[2])
 
 
 class SpanAuditTest(RuntimeCase):
@@ -86,8 +101,11 @@ class SpanAuditTest(RuntimeCase):
         edges = [FLOW_EDGE, edge("src/app.py:report", "src/app.py:hidden"), edge("src/app.py:report", "src/app.py:save")]
         _, _, err_write, _ = self.runtime(edges)
         _, _, err_pure, _ = self.runtime(edges, {"src/app.py": app("none")})
+        _, _, err_other, _ = self.runtime([FLOW_EDGE, edge("src/app.py:report", "src/app.py:hidden"),
+                                           edge("src/app.py:report", "src/app.py:save", "AppTest.test_add")])
         self.assertTrue(any(f.startswith("[FAIL] [rule 15] [fl:aa0f01] aa0a02 -> aa0a03") for f in failures(err_write)), msg=err_write)
         self.assertFalse([f for f in failures(err_pure) if "[rule 15]" in f], msg=err_pure)
+        self.assertFalse([f for f in failures(err_other) if "[rule 15]" in f], msg=err_other)
 
     def test_calls_through_untagged_helpers_count(self):
         # req: d7f589

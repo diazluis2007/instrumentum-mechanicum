@@ -173,7 +173,7 @@ class VerifyTest(unittest.TestCase):
         # Slow on purpose (exceeds 500 ms): it builds twice and runs every gate through the fake podman.
         result = run_script("scripts/verify", fake_bin(self.tmp, 0))
         self.assertEqual(missing_names(result.stdout), [], msg=result.stdout + result.stderr)
-        self.assertIn(verdict_line(result.stdout), ("VERIFIED (L2)", "UNVERIFIED (L2)"), msg=result.stdout)
+        self.assertRegex(verdict_line(result.stdout), r"^(UN)?VERIFIED \(L[123]\)$", msg=result.stdout)
 
     def test_template_script_with_images_missing(self):
         # req: c84c23

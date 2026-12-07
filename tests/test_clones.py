@@ -155,6 +155,22 @@ DOUBLE = tag("cc0b06") + '''def double(n: int) -> int:
     return k
 '''
 
+NO_DEFS = tag("cc0b07") + '''def python_defs(text: str) -> list[str]:
+    found = []
+    for line in text.splitlines():
+        if line.startswith("def "):
+            found.append(line[4:].split("(")[0])
+    return found
+'''
+NO_FUNCS = tag("cc0b08") + '''def shell_funcs(text: str) -> list[str]:
+    names = []
+    rows = text.split("\\n")
+    for row in rows:
+        if row.endswith("() {"):
+            names.append(row[:-4])
+    return names
+'''
+
 
 class BehaviouralTest(Case):
     def test_same_behaviour_in_different_code_fails(self):
@@ -176,6 +192,11 @@ class BehaviouralTest(Case):
         rc_impure, _, err_impure = self.clones({"src/p.py": impure})
         self.assertEqual((rc_bare, rc_impure), (0, 0), msg=err_bare + err_impure)
         self.assertIn("clones: 2 pure functions not probed (no annotations)", out_bare)
+
+    def test_a_constant_answer_to_every_generated_input_is_not_a_clone(self):
+        # req: d33e7f
+        rc, out, err = self.clones({"src/p.py": NO_DEFS + "\n\n" + NO_FUNCS})
+        self.assertEqual((rc, [f for f in failures(err) if "[rule 5c]" in f]), (0, []), msg=err)
 
     def test_a_function_that_hangs_is_cut_and_never_a_clone(self):
         # req: d33e7f

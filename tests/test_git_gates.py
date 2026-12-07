@@ -70,7 +70,7 @@ class OracleTest(Base):
         self.assertIn("[FAIL] [rule §7.3] git: expected a main branch to compare with", err)
 
 
-def release_files(manifest_sha=None, manifest_text=None):
+def release_files(manifest_sha=None, manifest_text=None, withdrawn=None):
     """Files for an L1 project with its own releases configured; returns (files, sha of the artifact)."""
     app = support.valid_files("L1")["src/app.py"] + 'VERSION = "1.0.0"\n'
     sha = hashlib.sha256(app.encode()).hexdigest()[:12]
@@ -79,6 +79,8 @@ def release_files(manifest_sha=None, manifest_text=None):
         "version_pattern": 'VERSION = "(\\d+\\.\\d+\\.\\d+)"',
     }
     entry = {"version": "1.0.0", "tag": "v1.0.0", "sha256_12": manifest_sha or sha}
+    if withdrawn is not None:
+        entry["withdrawn"] = withdrawn
     manifest = manifest_text if manifest_text is not None else json.dumps({"releases": [entry]})
     files = {
         "instrumentum.json": json.dumps({**L1_CFG, "releases": releases}),
@@ -134,6 +136,25 @@ class ReleasesTest(Base):
         _, out, err = self.check(repo)
         self.assertTrue(lines_with(err, "[rule 23] "))
         self.assertGreaterEqual(summaries(out)["releases"][1], 1)
+
+
+class WithdrawnTest(Base):
+    def test_current_version_cannot_be_withdrawn(self):
+        # req: 0a68e3
+        files, sha = release_files(withdrawn=True)
+        repo = make_repo(self.tmp, "L1", files)
+        git(repo, "tag", "-a", "v1.0.0", "-m", f"v1.0.0 sha256:{sha}")
+        rc, out, err = self.check(repo)
+        self.assertEqual(rc, 1)
+        self.assertEqual(len(lines_with(err, "[rule 23] ", "withdrawn")), 1, msg=err)
+
+    def test_withdrawn_must_be_boolean(self):
+        # req: 0a68e3
+        files, _ = release_files(withdrawn="yes")
+        repo = make_repo(self.tmp, "L1", files)
+        rc, out, err = self.check(repo)
+        self.assertEqual(rc, 1)
+        self.assertEqual(len(lines_with(err, "[rule 23] ", "withdrawn")), 1, msg=err)
 
 
 if __name__ == "__main__":

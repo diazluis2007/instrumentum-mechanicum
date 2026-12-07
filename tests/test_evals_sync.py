@@ -81,14 +81,14 @@ class EvalsTest(unittest.TestCase):
         self.assertTrue(failures(err)[0].startswith("[FAIL] [rule 21] "))
 
 
-def make_remote(tmp: Path, sha: str | None = None, extra_tags: tuple = ()) -> Path:
-    """Local git 'remote' with spec v1.2.0 listed in its manifest; extra_tags are unlisted tags."""
+def make_remote(tmp: Path, sha: str | None = None, extra_tags: tuple = (), withdrawn: bool = False) -> Path:
+    """Local git 'remote' with spec v1.2.0 listed in its manifest (withdrawn if asked); extra_tags are unlisted tags."""
     remote = tmp / "remote"
     spec = (ROOT / "docs/base-spec/BASE-TECHNICAL-SPECIFICATION.md").read_text(encoding="utf-8") + "\nv1.2.0 changes\n"
     digest = hashlib.sha256(spec.encode("utf-8")).hexdigest()[:12]
     manifest = {"schema_version": "1.0", "latest_version": "1.2.0", "releases": [
         {"version": "1.2.0", "tag": "v1.2.0", "released_at": "2027-01-01", "breaking": False,
-         "sha256_12": sha or digest, "migration_notes": "none"}]}
+         "sha256_12": sha or digest, "migration_notes": "none", **({"withdrawn": True} if withdrawn else {})}]}
     remote.mkdir()
     git(remote, "init", "-q", "-b", "main")
     write(remote, {"BASE-TECHNICAL-SPECIFICATION.md": spec, "releases-manifest.json": json.dumps(manifest)})
@@ -145,6 +145,15 @@ class SpecSyncTest(unittest.TestCase):
         repo = make_repo(self.tmp, files=pointed_at(remote), git_repo=False)
         rc, out, err = run(["spec-sync"], repo, main=main)
         self.assertEqual(rc, 0)
+
+    def test_withdrawn_release_is_not_new(self):
+        # req: 0a68e3
+        remote = make_remote(self.tmp, withdrawn=True)
+        repo = make_repo(self.tmp, files=pointed_at(remote), git_repo=False)
+        rc, out, err = run(["spec-sync"], repo, main=main)
+        self.assertEqual(rc, 0, msg=out + err)
+        self.assertIn("ignored v1.2.0: withdrawn", out)
+        self.assertNotIn("new release", out)
 
     def test_unreadable_remote_is_rc_2(self):
         # req: 9b5d30

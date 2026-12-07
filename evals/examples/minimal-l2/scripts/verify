@@ -101,7 +101,7 @@ verify() {
   t0=$(date +%s); t="$(mktemp -d)"
   trap 'rm -rf "$t"' RETURN
   output="$(gates "$t" 2>&1)"
-  printf '%s\n' "$output" | grep '^\[FAIL\]\|^== SUMMARY' | sed 's/^== //; s/ ==$//'
+  printf '%s\n' "$output" | grep '^\[FAIL\]\|^\[SKIP\]\|^== SUMMARY' | sed 's/^== //; s/ ==$//'
   printf '%s\n' "$output" | podman run -i "${ISO[@]}" "$IMG" python3 "$INSTRUMENTUM" verdict || rc=$?
   echo "total time: $(( $(date +%s) - t0 )) s"
   return "$rc"

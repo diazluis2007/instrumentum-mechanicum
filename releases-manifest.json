@@ -1,7 +1,16 @@
 {
   "schema_version": "1.0",
-  "latest_version": "0.1.0",
+  "latest_version": "0.1.1",
   "releases": [
+    {
+      "version": "0.1.1",
+      "tag": "v0.1.1",
+      "released_at": "2026-12-07",
+      "breaking": false,
+      "sha256_12": "120ead875778",
+      "summary": "Fixes for adopters: ruff ERA001 no longer fails on `# req:` and flow citation lines (ADR-8); orders reject arguments they do not define and spec-sync accepts --check (the base's name); the example repository is verified end to end with the real pinned images; templates/BASE-CONFORMANCE.md gets the Mandatory-Base line 1 that rule 22 compares and the base's M1–M16 titles; the adoption guide gives download commands, the main branch and the evals needed from L2.",
+      "migration_notes": "Replace tools/instrumentum.pyz and its sha256_12/version in instrumentum.json. Remove `lint-disabled ruff:…:ERA001` debt entries that only covered citation lines: they are no longer needed. Make line 1 of BASE-CONFORMANCE.md the same Mandatory-Base line as AGENTS.md if it is not. A script that passed extra arguments to an order now gets rc 2."
+    },
     {
       "version": "0.1.0",
       "tag": "v0.1.0",

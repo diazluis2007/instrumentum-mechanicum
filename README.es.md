@@ -1,0 +1,159 @@
+# instrumentum-mechanicum
+
+🌐 [English](./README.md) · **Español**
+
+## Propósito
+
+`instrumentum` es el conjunto de herramientas único de [lex-mechanicum](https://github.com/diazluis2007/lex-mechanicum). Un solo artefacto (`instrumentum.pyz`), un archivo de configuración (`instrumentum.json`) y los archivos de `templates/` dan a cualquier proyecto las compuertas de los niveles **L1** y **L2** (L3 está previsto para la v0.3) sin escribir código de gobernanza: ningún proyecto necesita scripts propios de trazabilidad, grafo, presupuesto de pruebas ni veredicto.
+
+Python >= 3.11, solo biblioteca estándar. Las herramientas de terceros (ruff, shellcheck, gitleaks, …) nunca son instaladas ni ejecutadas por instrumentum: `scripts/verify` las ejecuta en contenedores con versión fijada y envía su salida a él.
+
+## Inicio rápido (adopción de un proyecto)
+
+Detalle completo: [`templates/README.md`](./templates/README.md).
+
+1. Copie `instrumentum.pyz` de una etiqueta de versión a `tools/instrumentum.pyz`. El `sha256sum` del archivo debe empezar por el `sha256_12` de esa versión en `releases-manifest.json` (y en el mensaje de la etiqueta). Nunca lo edite.
+2. Escriba `instrumentum.json` en la raíz (parta de `templates/instrumentum.json`). Las claves desconocidas son errores. Opcionalmente fije la herramienta con la clave `tool`.
+3. Copie las plantillas: `AGENTS.md`, `BASE-CONFORMANCE.md`, la copia de la especificación base en `docs/base-spec/`, `scripts/verify` y `tools/Containerfile.verify`.
+4. Escriba `docs/REQUIREMENTS.md`, `docs/ARCHITECTURE.md`, `CHANGELOG.md` y `README.md`; las pruebas citan requisitos con `# req: ID`. Las suites de pruebas en shell escriben JUnit XML con `templates/test/junit.sh`.
+5. Siembre el grafo (L2) con `python3 tools/instrumentum.pyz graph add-node …` y `graph add-edge …`.
+6. Ejecute `scripts/verify --prepare` una vez, con red; luego `scripts/verify` sin conexión. Termina en `VERIFIED (Ln)` o `UNVERIFIED (Ln)`.
+
+Añada `.tmp/` a `.gitignore`. Liste las infracciones existentes en la sección de deuda de `BASE-CONFORMANCE.md`; solo puede disminuir.
+
+## Órdenes
+
+```
+instrumentum [--repo DIR] ORDER [ARGS]
+python3 instrumentum.pyz [--repo DIR] ORDER
+python3 -m instrumentum [--repo DIR] ORDER
+```
+
+| Orden | Comportamiento |
+|---|---|
+| `graph SUB …` | el grafo del proyecto (§4.4): `fmt [--check]`, `add-node`, `add-edge`, `remove`, `derive [--out F]`, `check`, `summary`, `neighbors` |
+| `check` | cada compuerta estática del nivel declarado; imprime el conteo de deuda y un resumen por compuerta |
+| `run-tests [--junit F …] [--junit-out F]` | resultado de las pruebas desde XML de JUnit, o desde el ejecutor integrado cuando no se da `--junit` |
+| `evals` | escenarios dorados e invariantes |
+| `lint` | salida del linter por stdin (ruff, shellcheck) |
+| `secrets` | informe JSON de gitleaks por stdin |
+| `verdict [--expect A,B,…]` | resúmenes por stdin → `VERIFIED (Ln)` o `UNVERIFIED (Ln)` |
+| `catalog` | catálogo de capacidades generado y matriz de trazabilidad (Markdown) |
+| `id` | un nuevo ID aleatorio de 6 hex que no está presente en el repositorio |
+| `spec-sync` | con red: versiones más nuevas de la base y de instrumentum |
+| `version` | imprime `instrumentum X.Y.Z` |
+
+Códigos de salida: `0` éxito, `1` fallos encontrados (para `spec-sync`: nuevas versiones), `2` uso inválido, configuración inválida o entrada no legible.
+
+Línea de fallo (stderr): `[FAIL] [rule R] OBJECT: expected E; observed O; action: A`.
+Línea de resumen (stdout), una por compuerta: `== SUMMARY NAME: N OK, N FAIL, N SKIP ==`.
+Errores de uso (stderr): `instrumentum: MESSAGE`.
+
+### Resúmenes y niveles
+
+El nivel proviene de la línea 1 de `AGENTS.md` (`Level: Ln`); `check` ejecuta solo las compuertas del nivel declarado.
+
+| Resumen | Lo imprime | Nivel |
+|---|---|---|
+| `spec`, `testing`, `oracles`, `hygiene`, `releases` | `check` | L1 |
+| `tests` | `run-tests` | L1 |
+| `lint` | `lint` | L1 |
+| `secrets` | `secrets` | L1 |
+| `trace`, `flows` | `check` | L2 |
+| `graph` | `scripts/verify` alrededor de `graph check` | L2 |
+| `evals` | `evals` | L2 |
+
+`verdict` informa `VERIFIED (Ln)` solo cuando todos los resúmenes esperados están presentes, con cero fallos y cero omitidos.
+
+## Configuración
+
+Cada clave es opcional; los valores por defecto son la gramática estándar de la base. Un error tipográfico es un error de configuración (código de salida 2), nunca una compuerta desactivada en silencio.
+
+```json
+{
+  "sources": ["src/**/*.py"],
+  "tests": ["tests/**/test_*.py"],
+  "docs": ["*.md", "docs/**/*.md"],
+  "tool": {"path": "tools/instrumentum.pyz", "sha256_12": "0123456789ab", "version": "0.1.0"}
+}
+```
+
+El esquema completo, con el significado de cada clave, está en [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md). La gramática propia de un proyecto (por ejemplo, nombres de campos en español, verbos y formato de requisitos) es configuración, no código: claves `grammar.*`, `testing.*` y `debt.*`. Para pasar a instrumentum los scripts de gobernanza existentes: [`docs/MIGRATION.md`](./docs/MIGRATION.md).
+
+## Desarrollo de este repositorio
+
+```
+scripts/verify --prepare    # una vez, con red
+scripts/verify              # sin conexión: termina en VERIFIED (L2) o UNVERIFIED (L2)
+scripts/build               # instrumentum.pyz reproducible (por defecto dist/instrumentum.pyz)
+scripts/build --check       # dos compilaciones deben ser idénticas byte a byte
+```
+
+Resumen de [`AGENTS.md`](./AGENTS.md):
+
+- Trabaje en su propia rama partiendo de `main`; nunca haga push, no fusione en `main` ni envíe etiquetas sin la autorización del propietario; nunca haga force push.
+- Criterio primero: un requisito en `docs/REQUIREMENTS.md` y una prueba que lo cite (`# req: ID`), en rojo antes del código. Quien escribe código no edita `tests/`, `evals/` ni los requisitos; esos commits llevan `Oracle-authorized-by: <verifier>`.
+- Cada función pública de nivel superior lleva una etiqueta de capacidad (ID de `instrumentum id`).
+- `docs/project-graph.jsonl` solo cambia mediante `instrumentum graph`.
+- Todo lo que ejecuta código se ejecuta en un contenedor efímero, sin privilegios de root y sin red.
+- Todo está en inglés, excepto `README.es.md`.
+
+## Publicación de una versión
+
+1. En una rama: incremente `VERSION` en `instrumentum/__init__.py` (una versión publicada nunca cambia) y actualice `CHANGELOG.md`.
+2. `scripts/build --out instrumentum.pyz`.
+3. Añada la entrada a `releases-manifest.json` con `sha256_12`, `breaking` y `migration_notes`.
+4. `scripts/verify` termina en `VERIFIED (L2)`; haga commit.
+5. Etiquete: `git tag -a vX.Y.Z -m "vX.Y.Z sha256:<12 hex>"`.
+6. Envíe la rama y la etiqueta solo con la autorización explícita del propietario. Una etiqueta publicada nunca se mueve.
+
+## Capacidades de alta importancia (regla 4)
+
+- `[fn:1967f5]` evals.orchestrate
+- `[fn:24c9b9]` granularity.verify
+- `[fn:29bef4]` oracles.verify
+- `[fn:2b94ae]` testing-effort.verify
+- `[fn:3b8201]` stored.read
+- `[fn:41c54f]` effects.verify
+- `[fn:4418ec]` record.format
+- `[fn:47d792]` spec-copy.verify
+- `[fn:4c9864]` stored.persist
+- `[fn:4f3ee0]` derived.compute
+- `[fn:52fef0]` config.read
+- `[fn:54fdb3]` check.orchestrate
+- `[fn:58634a]` derived.fetch
+- `[fn:5b4580]` tags.verify
+- `[fn:5e0a77]` callers.verify
+- `[fn:5e89f3]` gates.orchestrate
+- `[fn:5f655f]` graph.validate
+- `[fn:611cda]` modules.verify
+- `[fn:6645b5]` archive.create
+- `[fn:6694e0]` build.verify
+- `[fn:68eef7]` secrets.search
+- `[fn:6cce23]` clutter.verify
+- `[fn:7496b9]` neighbors.search
+- `[fn:74f970]` documents.verify
+- `[fn:7614bf]` flows.verify
+- `[fn:776bf2]` debt-ratchet.verify
+- `[fn:8a98f8]` graph.orchestrate
+- `[fn:8c665b]` node.create
+- `[fn:8dcbcc]` edge.create
+- `[fn:940a3f]` stored.format
+- `[fn:9680c5]` releases.verify
+- `[fn:9a848b]` project.read
+- `[fn:a04471]` debt.verify
+- `[fn:b3774a]` changelog.verify
+- `[fn:b5dddf]` verdict.emit
+- `[fn:b9c6a7]` secrets.verify
+- `[fn:c9dfbf]` bindings.verify
+- `[fn:d0e49c]` lint.verify
+- `[fn:e0bd8c]` cli.orchestrate
+- `[fn:e12f20]` tests.orchestrate
+- `[fn:e5766f]` project-derived.compute
+- `[fn:e737d8]` conformance.verify
+- `[fn:fd94c4]` verify.orchestrate
+- `[fn:a03709]` template-verify.orchestrate
+
+## Licencia
+
+MIT, véase [`LICENSE`](./LICENSE).

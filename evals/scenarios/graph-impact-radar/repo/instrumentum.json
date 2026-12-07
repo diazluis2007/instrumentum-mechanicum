@@ -1,0 +1,1 @@
+{"sources": ["src/**/*.py"], "docs": ["docs/*.md"], "tests": ["tests/test_*.sh"]}

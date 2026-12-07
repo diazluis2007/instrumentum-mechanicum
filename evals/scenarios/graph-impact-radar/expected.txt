@@ -1,0 +1,21 @@
+$ instrumentum graph check
+rc 0
+graph: 11 nodes, 15 edges; 0 failures
+$ instrumentum graph summary
+rc 0
+nodes: 11 (capability 4, external 1, flow 1, module 2, requirement 2, test 1)
+edges: 15 (calls 2, depends_on 2, implements 5, verifies 6)
+most connected: test:tests/test_orders.sh (6), req:e1b001 (4), fn:e1a001 (3), fn:e1a002 (3), fn:e1a003 (3)
+$ instrumentum graph neighbors --id fn:e1a001 --dir in --depth 2
+rc 0
+fn:e1a001 [capability] order.persist
+  d=1 ← calls fn:e1a003 [capability] order.create
+  d=1 ← verifies test:tests/test_orders.sh [test] tests/test_orders.sh
+  d=2 ← verifies test:tests/test_orders.sh [test] tests/test_orders.sh
+neighbors: 3 of 3 (direction in, depth 2)
+$ instrumentum graph neighbors --id ext:postgres --dir in --depth 2
+rc 0
+ext:postgres [external] PostgreSQL 16
+  d=1 ← depends_on module:store [module] Store
+  d=2 ← depends_on module:api [module] API
+neighbors: 2 of 2 (direction in, depth 2)

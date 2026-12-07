@@ -1,0 +1,15 @@
+$ instrumentum graph check
+rc 1
+graph: 2 nodes, 1 edge; 2 failures
+[FAIL] [rule 17] stored layer ext:vault: expected no secrets (M8); observed secret (pattern 6; value omitted); action: remove and rotate it
+[FAIL] [rule 20] module:billing: expected an existing node in the merged view; observed edge module:api -depends_on-> module:billing; action: remove the stale edge or restore the node
+$ instrumentum graph neighbors --id module:billing
+rc 1
+[FAIL] [rule 18] module:billing: expected a node of the merged view; observed missing; action: check the id with summary
+$ instrumentum graph remove --edge module:api depends_on module:billing
+rc 0
+$ instrumentum graph remove --id ext:vault
+rc 0
+$ instrumentum graph check
+rc 0
+graph: 1 node, 0 edges; 0 failures

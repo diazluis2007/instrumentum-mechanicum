@@ -1,0 +1,5 @@
+[["graph", "check"],
+ ["graph", "neighbors", "--id", "module:billing"],
+ ["graph", "remove", "--edge", "module:api", "depends_on", "module:billing"],
+ ["graph", "remove", "--id", "ext:vault"],
+ ["graph", "check"]]

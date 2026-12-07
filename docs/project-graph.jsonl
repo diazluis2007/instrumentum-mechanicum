@@ -1,0 +1,11 @@
+{"from":"module:build","k":"edge","rel":"depends_on","to":"module:cli"}
+{"from":"module:cli","k":"edge","rel":"depends_on","to":"module:gates"}
+{"from":"module:gates","k":"edge","rel":"depends_on","to":"module:graph"}
+{"from":"module:graph","k":"edge","rel":"depends_on","to":"module:core"}
+{"from":"module:tests","k":"edge","rel":"depends_on","to":"module:build"}
+{"id":"module:build","k":"node","ref":"scripts/,tools/,templates/","title":"Build and verification","type":"module"}
+{"id":"module:cli","k":"node","ref":"instrumentum/cli.py,instrumentum/__main__.py","title":"Command line","type":"module"}
+{"id":"module:core","k":"node","ref":"instrumentum/report.py,instrumentum/config.py,instrumentum/model.py,instrumentum/adapters/,instrumentum/__init__.py","title":"Core: report, config, model, adapters","type":"module"}
+{"id":"module:gates","k":"node","ref":"instrumentum/gates/,instrumentum/tools/","title":"Gates and tools","type":"module"}
+{"id":"module:graph","k":"node","ref":"instrumentum/graph.py","title":"Graph order","type":"module"}
+{"id":"module:tests","k":"node","ref":"tests/,evals/","title":"Tests and evaluations","type":"module"}

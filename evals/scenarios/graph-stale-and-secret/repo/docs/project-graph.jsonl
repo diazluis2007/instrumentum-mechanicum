@@ -1,0 +1,3 @@
+{"from":"module:api","k":"edge","rel":"depends_on","to":"module:billing"}
+{"id":"ext:vault","k":"node","title":"Vault token=aaaaaaaaaaaa","type":"external"}
+{"id":"module:api","k":"node","ref":"src/api/","title":"API","type":"module"}

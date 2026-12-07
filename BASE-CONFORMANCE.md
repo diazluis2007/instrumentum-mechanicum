@@ -1,0 +1,78 @@
+Mandatory-Base: v1.1.0 | Repo: https://github.com/diazluis2007/lex-mechanicum.git | Profile: Library / SDK / CLI | Modules: S | Level: L2 | SHA256: 7db715160600
+
+# Base conformance (`BASE-CONFORMANCE.md`)
+
+- **Enforced version:** lex-mechanicum `v1.1.0` (SHA256 `7db715160600`), identical copy of the annotated tag `v1.1.0` in `docs/base-spec/BASE-TECHNICAL-SPECIFICATION.md`.
+- **Base repository:** `https://github.com/diazluis2007/lex-mechanicum.git`
+- **Profile and modules:** Library / SDK / CLI · S.
+- **Declared level (§0.8):** L2 (ADR-6; it only goes up, lowering it requires an ADR).
+- **Hermetic, offline verification in one command:** `scripts/verify` (with network, once: `scripts/verify --prepare`).
+- **Golden validation (rule 21):** `evals/`, run by `instrumentum evals` inside `scripts/verify`.
+- **Discovery of base releases (rule 23):** `python3 -m instrumentum spec-sync`, with network and outside verification; it writes nothing.
+
+## Bindings, vocabularies and ceilings
+
+- **Configuration:** `instrumentum.json` (standard grammar; schema in `docs/ARCHITECTURE.md`).
+- **Tag granularity (rule 2):** every top-level function of `instrumentum/**/*.py` whose name does not start with `_` (classes optional), and every function of `scripts/verify`; private helpers stay untagged and are covered by their caller's tag.
+- **`object.verb` verbs (rule 1):** core of the base without extensions: `parse`, `validate`, `compute`, `transform`, `format`, `create`, `read`, `list`, `search`, `update`, `delete`, `persist`, `emit`, `fetch`, `orchestrate`, `verify`.
+- **Honest effects (rule 1):** by `ast` for Python; shell units by the shell adapter.
+- **Modules (rule 17, §6):** `module:core` ← `module:graph` ← `module:gates` ← `module:cli` ← `module:build` ← `module:tests`, seeded with `instrumentum graph add-node|add-edge`.
+- **Test ceilings (§7):** ≤ 5 tests per requirement, cyclomatic complexity ≤ 3 per test, ≤ 8 table rows, ≤ 500 ms per test, no skips, no file without tests. Properties live in `evals/invariants.py` with a fixed seed.
+- **Anti-slop lint (§7.6):** ruff `0.8.6` (`ghcr.io/astral-sh/ruff@sha256:62f2e1a04cc789d427e1fc476a823b5d0745b2ec24474c79d4923d3c1b572742`) with `F, B, BLE, ARG, ERA, PIE, S110, S112, RET, SIM`; shellcheck `0.10.0` (`docker.io/koalaman/shellcheck@sha256:0fa384f2a6171aef8aab2999a531c8c8158727d54a8f20157a5c3c51a734d6b2`). Disabled: `lint-disabled ruff:tests/:ERA001` (the `# req:` markers look like commented-out code).
+- **Secrets:** gitleaks `8.21.2` (`ghcr.io/gitleaks/gitleaks@sha256:0e99e8821643ea5b235718642b93bb32486af9c8162c8b8731f7cbdc951a7f46`) with `--redact`.
+- **Verification image:** `localhost/instrumentum-verify:1` from `tools/Containerfile.verify` (`python:3.11-slim` by digest and `git=1:2.39.5-0+deb12u3`).
+- **Hermetic container (M8):** `podman run --rm --userns=keep-id --cap-drop=ALL --security-opt=no-new-privileges --read-only --tmpfs /tmp --network none -v "$PWD:/w:ro"`.
+- **Pressure round (A8):** 3 rounds against `scripts/verify` before delivering with the last diagnosis.
+
+## Gates (Appendix A)
+
+| Gate | Rules | From | What enforces it | Status |
+|---|---|---|---|---|
+| G-SPEC | §0, §16, R22 | L1 | `instrumentum check` → `spec` (`47d792`) | active |
+| G-TEST | M5, M6, §7 | L1 | `check` → `testing` (`2b94ae`), `oracles` (`29bef4`); `run-tests` (`e12f20`) | active |
+| G-LINT | M3, §7.6 | L1 | `scripts/verify` (ruff, shellcheck) + `instrumentum lint` (`d0e49c`) | active |
+| G-HYGIENE | M8, M11, M13, §10, O6 | L1 | `check` → `hygiene` (`b3774a`, `6cce23`, `74f970`, `e737d8`, `5360bc`, `52581e`); gitleaks + `instrumentum secrets` (`b9c6a7`) | active |
+| Publishing (R23 applied to instrumentum) | M7, S5 | — | `check` → `releases` (`9680c5`); `scripts/build --check` (`6694e0`) | active |
+| G-TRACE | M1, M2, R1–4, R6–11 | L2 | `check` → `trace` (`5b4580`, `41c54f`, `24c9b9`, `c9dfbf`) with the debt ratchet (`a04471`, `776bf2`); `catalog` (`cd41c6`) | active |
+| G-GRAPH | M9, M13, R16–20 | L2 | `instrumentum graph check` on the own graph (`8a98f8`) | active |
+| G-EVAL | Phase 8, R21 | L2 | `instrumentum evals` (`1967f5`): 4 golden scenarios and 6 invariants | active |
+| G-CLONE | M2, R5 | L2 / L3 | 5a: unique `object.verb` (`5b4580`); 5b–5c planned (`d2a46b`, `d33e7f`) | 5a active, 5b–5c pending (L3) |
+| G-FLOW | M5, M13, R12–15 | L2 / L3 | static: `check` → `flows` (`7614bf`, `5e0a77`); runtime and span audit planned (`d7f589`) | static active, runtime pending (L3) |
+
+## Core commandments (M1–M16)
+
+| # | How it is met | Status |
+|---|---|---|
+| M1 | Requirements with a falsifiable criterion in `docs/REQUIREMENTS.md`; criterion red in its own commit before producing; rule 8/9 checks | meets |
+| M2 | Tag per unit, unique ID and `object.verb`, generated catalog; no structural clone detection yet (5b, L3) | partial |
+| M3 | Every check is code; lint and images pinned by digest | meets |
+| M4 | Timeouts on every subprocess (git, derive_command, evals steps, build); bounded graph queries; linear derivation (scale invariants) | meets |
+| M5 | Tests by behaviour, seeded invariants, deliberate alterations of every requirement recorded in the commits; no mutation-testing tool yet (planned `d52240`) | partial |
+| M6 | Oracle protection (`oracles` gate); tests written by workers other than the code authors | meets |
+| M7 | Configuration, JUnit XML, linter output, gitleaks report, derive output and remote manifests validated before use | meets |
+| M8 | Offline rootless verification with a read-only tree; secrets reported without values | meets |
+| M9 | `instrumentum graph` is the single writer of the stored layer; one writer per file of the package (`docs/ARCHITECTURE.md`) | meets |
+| M10 | Own branch; merge only by the owner's authorization | partial |
+| M11 | `CHANGELOG.md` per element with 1 to 3 changes, checked | meets |
+| M12 | Derived graph and catalog never saved | meets |
+| M13 | Clutter gate; every function has a production caller; flows cover every capability | meets |
+| M14 | No destructive operation outside `graph remove` | meets |
+| M15 | What is not verified is listed below | meets |
+| M16 | ADR-1 to ADR-6 in `docs/REQUIREMENTS.md` | meets |
+
+## Shrinking debt (rule 11)
+
+- `lint-disabled ruff:tests/:ERA001`: the `# req: ID` markers of the per-requirement test budget look like commented-out code.
+- `lint-disabled ruff:evals/:ERA001`: the same markers in the invariants and the example repositories.
+- `time tests/test_verify.py:test_verify_script_runs_every_gate=30000`: the one end-to-end test of `scripts/verify` builds the zipapp once per gate (about 10 s); every other case stays ≤ 500 ms.
+
+## Base release evaluation log
+
+| Version | Date | Decision | Reasoning |
+|---|---|---|---|
+| `v1.1.0` | 2026-12-07 | `ADOPTED` | Initial adoption at L2; the text is identical to the annotated tag and its sha256 is in its manifest. |
+
+## Not verified yet
+
+- JavaScript/TypeScript and Go adapters (planned `cabfdf`, v0.2).
+- Structural and behavioural clones (5b–5c), mutation reports and runtime span audit (L3, v0.3).

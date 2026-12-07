@@ -1,0 +1,104 @@
+#!/usr/bin/env python3
+"""Reproducible build of instrumentum.pyz: a zipapp of the instrumentum package, standard library only.
+
+Usage: scripts/build [--out PATH]   (default dist/instrumentum.pyz). Only PATH is written; the source tree may be read-only.
+       scripts/build --check        builds twice in a temporary directory and fails unless the bytes are identical and,
+                                    when the VERSION is released in releases-manifest.json, equal to ./instrumentum.pyz.
+"""
+import json
+import hashlib
+import os
+import re
+import sys
+import tempfile
+import zipfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+SHEBANG = b"#!/usr/bin/env python3\n"
+MAIN = "import sys\nfrom instrumentum.cli import main\nsys.exit(main(sys.argv[1:]))\n"
+DATE = (1980, 1, 1, 0, 0, 0)
+
+
+def _version() -> str:
+    """VERSION of instrumentum/__init__.py, read as text (the package is not imported)."""
+    text = (ROOT / "instrumentum" / "__init__.py").read_text(encoding="utf-8")
+    found = re.search(r'^VERSION = "([^"]+)"', text, re.MULTILINE)
+    if not found:
+        raise SystemExit("build: VERSION not found in instrumentum/__init__.py")
+    return found.group(1)
+
+
+def _entries() -> list[tuple[str, bytes]]:
+    """Sorted (archive name, bytes) pairs: the entry point and every *.py of the package."""
+    items = [("__main__.py", MAIN.encode("utf-8"))]
+    for path in (ROOT / "instrumentum").rglob("*.py"):
+        if "__pycache__" not in path.parts:
+            items.append((path.relative_to(ROOT).as_posix(), path.read_bytes()))
+    return sorted(items)
+
+
+def _write(handle, items: list[tuple[str, bytes]]) -> None:
+    """Interpreter line followed by the ZIP with fixed dates, modes and creator system."""
+    handle.write(SHEBANG)
+    with zipfile.ZipFile(handle, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
+        for name, data in items:
+            info = zipfile.ZipInfo(name, DATE)
+            info.compress_type = zipfile.ZIP_DEFLATED
+            info.external_attr = 0o644 << 16
+            info.create_system = 3
+            archive.writestr(info, data, compresslevel=9)
+
+
+# [fn:6645b5] archive.create: builds the executable instrumentum.pyz with identical bytes on every run and returns its sha256
+#   type: public_surface · importance: high · effects: write · distinct_from: - · verification: tests/test_build.py · requirement: a4ca75
+def build(out: Path) -> str:
+    out.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=out.parent, prefix=".instrumentum-", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "wb") as handle:
+            _write(handle, _entries())
+        os.chmod(tmp, 0o755)
+        os.replace(tmp, out)
+    finally:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+    return hashlib.sha256(out.read_bytes()).hexdigest()
+
+
+# [fn:6694e0] build.verify: builds twice and compares the bytes with each other and with the committed artifact of a released version
+#   type: public_surface · importance: high · effects: write · distinct_from: 6645b5 · verification: tests/test_build.py · requirement: a4ca75,c84c23
+def verify_build() -> int:
+    with tempfile.TemporaryDirectory() as d:
+        a, b = Path(d) / "a.pyz", Path(d) / "b.pyz"
+        build(a)
+        build(b)
+        why = "" if a.read_bytes() == b.read_bytes() else "two builds differ"
+        released = ROOT / "instrumentum.pyz"
+        manifest = ROOT / "releases-manifest.json"
+        tags = {r.get("tag") for r in json.loads(manifest.read_text(encoding="utf-8")).get("releases", [])} if manifest.is_file() else set()
+        if not why and released.is_file() and f"v{_version()}" in tags and released.read_bytes() != a.read_bytes():
+            why = f"the build differs from the committed instrumentum.pyz of the released v{_version()}"
+    if why:
+        print(f"[FAIL] [rule a4ca75] instrumentum.pyz: expected identical bytes; observed {why}; action: fix scripts/build or bump VERSION")
+    print(f"== SUMMARY build: {0 if why else 1} OK, {1 if why else 0} FAIL, 0 SKIP ==")
+    return 1 if why else 0
+
+
+def _main(argv: list[str]) -> int:
+    if argv == ["--check"]:
+        return verify_build()
+    if argv[:1] == ["--out"] and len(argv) == 2:
+        out = Path(argv[1])
+    elif not argv:
+        out = Path("dist/instrumentum.pyz")
+    else:
+        print("usage: scripts/build [--out PATH] | --check", file=sys.stderr)
+        return 2
+    digest = build(out)
+    print(f"instrumentum.pyz {_version()} sha256 {digest[:12]} → {out}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(_main(sys.argv[1:]))

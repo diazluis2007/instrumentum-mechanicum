@@ -1,0 +1,15 @@
+{
+  "schema_version": "1.0",
+  "latest_version": "0.1.0",
+  "releases": [
+    {
+      "version": "0.1.0",
+      "tag": "v0.1.0",
+      "released_at": "2026-12-07",
+      "breaking": false,
+      "sha256_12": "873dce37b5ed",
+      "summary": "First release: project graph, L1 and L2 gates of lex-mechanicum v1.1.0 for Python and shell projects, configurable grammar, debt ratchet, evals, lint/secrets readers, two-state verdict, reproducible zipapp and adoption templates.",
+      "migration_notes": "New adopters: copy instrumentum.pyz to tools/, pin it with the tool key of instrumentum.json and copy templates/. From per-project governance code: docs/MIGRATION.md."
+    }
+  ]
+}

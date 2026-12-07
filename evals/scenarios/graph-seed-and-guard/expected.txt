@@ -1,0 +1,32 @@
+$ instrumentum graph add-node --id module:api --type module --title API --ref src/api/
+rc 0
+$ instrumentum graph add-node --id module:store --type module --title Store --ref src/store/
+rc 0
+$ instrumentum graph add-node --id ext:postgres --type external --title PostgreSQL 16
+rc 0
+$ instrumentum graph add-edge --from module:api --rel depends_on --to module:store
+rc 0
+$ instrumentum graph add-edge --from module:store --rel depends_on --to ext:postgres
+rc 0
+$ instrumentum graph check
+rc 0
+graph: 3 nodes, 2 edges; 0 failures
+$ instrumentum graph add-edge --from module:store --rel depends_on --to module:api
+rc 0
+$ instrumentum graph check
+rc 1
+graph: 3 nodes, 3 edges; 1 failure
+[FAIL] [rule 17] module:api → module:store → module:api: expected modules without cycles (§6); observed cycle; action: invert or remove one dependency of the cycle
+$ instrumentum graph remove --edge module:store depends_on module:api
+rc 0
+$ instrumentum graph add-edge --from module:api --rel calls --to module:store
+rc 1
+[FAIL] [rule 17] module:api -calls-> module:store: expected a non-derivable edge between different nodes; observed derivable edge calls stored (it is generated, not stored); action: fix it
+$ instrumentum graph add-node --id fn:abc123 --type external --title x
+rc 1
+[FAIL] [rule 17] fn:abc123: expected a non-derivable node (module, external, contract, event); observed derived prefix; action: fix it
+$ instrumentum graph fmt --check
+rc 0
+$ instrumentum graph check
+rc 0
+graph: 3 nodes, 2 edges; 0 failures

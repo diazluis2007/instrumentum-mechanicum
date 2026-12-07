@@ -32,6 +32,11 @@ def names_in(lines, text):
     return [ln for ln in lines if text in ln]
 
 
+def count_with(err, text):
+    """Failure lines of err that contain text."""
+    return sum(text in f for f in failures(err))
+
+
 def both_headers(old, new):
     """AGENTS.md and BASE-CONFORMANCE.md with `old` replaced by `new` on line 1 (L2 fixture)."""
     files = support.valid_files("L2")
@@ -370,8 +375,7 @@ class LevelTest(Base):
         orphan = {"src/app.py": support.valid_files()["src/app.py"] + "\n\ndef orphan():\n    return 1\n"}
         _, _, _, err_l2 = self.check(orphan, sub="l2")
         _, _, _, err_l3 = self.check(orphan, level="L3", sub="l3")
-        callers = [[f for f in failures(err) if "[rule 13] src/app.py orphan" in f] for err in (err_l2, err_l3)]
-        self.assertEqual([len(x) for x in callers], [1, 0])
+        self.assertEqual([count_with(err_l2, "[rule 13] src/app.py orphan"), count_with(err_l3, "[rule 13] src/app.py orphan")], [1, 0])
 
 
 if __name__ == "__main__":

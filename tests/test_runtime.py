@@ -103,9 +103,8 @@ class SpanAuditTest(RuntimeCase):
         _, _, err_pure, _ = self.runtime(edges, {"src/app.py": app("none")})
         _, _, err_other, _ = self.runtime([FLOW_EDGE, edge("src/app.py:report", "src/app.py:hidden"),
                                            edge("src/app.py:report", "src/app.py:save", "AppTest.test_add")])
-        self.assertTrue(any(f.startswith("[FAIL] [rule 15] [fl:aa0f01] aa0a02 -> aa0a03") for f in failures(err_write)), msg=err_write)
-        self.assertFalse([f for f in failures(err_pure) if "[rule 15]" in f], msg=err_pure)
-        self.assertFalse([f for f in failures(err_other) if "[rule 15]" in f], msg=err_other)
+        found = [lines_with(err, "[rule 15] [fl:aa0f01] aa0a02 -> aa0a03") for err in (err_write, err_pure, err_other)]
+        self.assertEqual([len(x) for x in found], [1, 0, 0], msg=err_write + err_pure + err_other)
 
     def test_calls_through_untagged_helpers_count(self):
         # req: d7f589

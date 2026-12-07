@@ -6,6 +6,8 @@ them all.
 
 from __future__ import annotations
 
+import contextlib
+import io
 import json
 import random
 import sys
@@ -15,6 +17,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from instrumentum.cli import main  # noqa: E402
 from instrumentum.config import read_graph_config  # noqa: E402
 from instrumentum.gates.flows import check_callers  # noqa: E402
 from instrumentum.gates.trace import check_bindings, check_tags  # noqa: E402
@@ -142,3 +145,37 @@ def invariant_check_scales_to_a_thousand_capabilities() -> list[str]:
         check_bindings(project)
         seconds = time.perf_counter() - start
     return [] if seconds < 5 else [f"{seconds:.1f} s for Project, check_tags, check_callers and check_bindings over 1000 capabilities (expected < 5 s)"]
+
+
+def _distinct_functions(rng: random.Random, n: int) -> str:
+    """n structurally different functions: each body chains attribute calls whose names come from a large pool."""
+    out = []
+    for i in range(n):
+        lines = [f"def unit_{i}(a, b, c):"]
+        for _ in range(rng.randint(3, 6)):
+            names = [f"m{rng.randrange(100000)}" for _ in range(3)]
+            lines.append(f"    a = a.{names[0]}(b).{names[1]} + c.{names[2]}(a)")
+        lines.append("    return a")
+        out.append("\n".join(lines))
+    return "\n\n\n".join(out) + "\n"
+
+
+def invariant_structural_clones_scale_to_a_thousand_functions() -> list[str]:
+    # req: d2a46b
+    """`clones` over 1000 distinct functions finds no clone and finishes in under 5 s."""
+    rng = random.Random(SEED)
+    with tempfile.TemporaryDirectory() as d:
+        repo = Path(d)
+        (repo / "src").mkdir()
+        for k in range(10):
+            (repo / f"src/m{k}.py").write_text(_distinct_functions(rng, 100), encoding="utf-8")
+        (repo / "instrumentum.json").write_text(json.dumps({"sources": ["src/*.py"]}), encoding="utf-8")
+        sink = io.StringIO()
+        start = time.perf_counter()
+        with contextlib.redirect_stdout(sink), contextlib.redirect_stderr(sink):
+            rc = main(["--repo", str(repo), "clones"])
+        seconds = time.perf_counter() - start
+    if rc != 0:
+        return [f"clones over 1000 distinct functions ended with rc {rc}: {sink.getvalue()[:160]}"]
+    return [] if seconds < 5 else [f"{seconds:.1f} s for clones over 1000 functions (expected < 5 s)"]
+

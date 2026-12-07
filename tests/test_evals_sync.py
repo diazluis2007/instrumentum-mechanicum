@@ -163,7 +163,7 @@ class SpecSyncTest(unittest.TestCase):
 
 
 EXTRA_ARGUMENTS = [["check", "--fast"], ["evals", "x"], ["lint", "x"], ["secrets", "x"], ["catalog", "x"], ["id", "x"],
-                   ["version", "x"], ["spec-sync", "--force"]]
+                   ["version", "x"], ["spec-sync", "--force"], ["clones", "x"]]
 
 
 def usage_outcomes(repo: Path, calls: list[list[str]]) -> list[tuple[int, str, bool]]:

@@ -45,7 +45,7 @@ exit 0
 HOST_STEPS_LINE = "HOST_STEPS=(\"echo '== SUMMARY evals: 1 OK, 0 FAIL, 0 SKIP =='\" \"echo '== SUMMARY real: 1 OK, 0 FAIL, 0 SKIP =='\")"
 CONTAINER_STEPS_LINE = "CONTAINER_STEPS=(\"echo '== SUMMARY inner: 1 OK, 0 FAIL, 0 SKIP =='\")"
 EXPECTED_NAMES = ["spec", "testing", "oracles", "hygiene", "releases", "tests", "lint", "secrets",
-                  "trace", "flows", "graph", "evals", "build", "example"]
+                  "trace", "flows", "graph", "evals", "build", "example", "clones"]
 GREEN = "== SUMMARY {}: 1 OK, 0 FAIL, 0 SKIP ==\n"
 
 
@@ -200,6 +200,26 @@ class VerifyTest(unittest.TestCase):
         self.assertIn("SUMMARY real: 1 OK, 0 FAIL, 0 SKIP", result.stdout)
         self.assertIn("SUMMARY inner: 1 OK, 0 FAIL, 0 SKIP", result.stdout)
         self.assertEqual(verdict_line(result.stdout), "VERIFIED (L2)", msg=result.stdout + result.stderr)
+
+
+class TemplateLevelThreeTest(unittest.TestCase):
+    def test_template_runs_clones_at_l3(self):
+        # req: 36391d
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        repo, bindir, log = Path(tmp.name) / "proj", Path(tmp.name) / "bin", Path(tmp.name) / "podman.log"
+        (repo / "scripts").mkdir(parents=True)
+        bindir.mkdir()
+        log.write_text("", encoding="utf-8")
+        agents = (EXAMPLE / "AGENTS.md").read_text(encoding="utf-8").replace("Level: L2", "Level: L3", 1)
+        (repo / "AGENTS.md").write_text(agents, encoding="utf-8")
+        shutil.copy(ROOT / "templates/scripts/verify", repo / "scripts/verify")
+        (bindir / "podman").write_text(HOST_PODMAN, encoding="utf-8")
+        (bindir / "podman").chmod(0o755)
+        env = {**os.environ, "PATH": f"{bindir}:{os.environ['PATH']}", "PODMAN_LOG": str(log), "INSTRUMENTUM_ROOT": str(ROOT)}
+        subprocess.run(["bash", "scripts/verify"], cwd=repo, env=env, capture_output=True, text=True, check=False)
+        self.assertTrue(any(line.endswith(" clones") for line in log.read_text(encoding="utf-8").splitlines()),
+                        msg=log.read_text(encoding="utf-8"))
 
 
 HOOK_PODMAN = """#!/bin/sh

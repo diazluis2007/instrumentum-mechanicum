@@ -64,10 +64,10 @@ class GraphConfigTest(unittest.TestCase):
 
     def test_neighbors_reports_who_depends_on_a_node(self):
         # req: 001843
-        repo = make_repo(self.tmp)
-        run(["graph", "add-node", "--id", "ext:pg", "--type", "external", "--title", "PostgreSQL"], repo, main=main)
-        run(["graph", "add-node", "--id", "module:api", "--type", "module", "--title", "API", "--ref", "src/"], repo, main=main)
-        run(["graph", "add-edge", "--from", "module:api", "--rel", "depends_on", "--to", "ext:pg"], repo, main=main)
+        stored = [{"k": "edge", "from": "module:api", "rel": "depends_on", "to": "ext:pg"},
+                  {"k": "node", "id": "ext:pg", "type": "external", "title": "PostgreSQL"},
+                  {"k": "node", "id": "module:api", "type": "module", "title": "API", "ref": "src/"}]
+        repo = make_repo(self.tmp, files={"docs/project-graph.jsonl": "".join(canonical(r) + "\n" for r in stored)})
         rc, out, err = run(["graph", "neighbors", "--id", "ext:pg", "--dir", "in"], repo, main=main)
         self.assertEqual(rc, 0, err)
         self.assertIn("module:api", out)

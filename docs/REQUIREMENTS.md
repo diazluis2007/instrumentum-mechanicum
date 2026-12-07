@@ -148,7 +148,7 @@ Method: `T` = automated test in `tests/` (or a scenario in `evals/`) that cites 
 
 ### ADR-6: level L2 for v0.1.0
 
-- Status: accepted · Date: 2026-12-07 · Commandment: M16, §0.8
+- Status: superseded by ADR-11 (L3 from v0.4.0) · Date: 2026-12-07 · Commandment: M16, §0.8
 
 **Decision.** v0.1.0 implements L1 and L2 for any project and declares L2 for this repository. G-CLONE 5b–5c and G-FLOW at runtime are planned for v0.3.0 (L3) and listed as pending in the conformance. **How it is verified.** `scripts/verify` ends in `VERIFIED (L2)`.
 

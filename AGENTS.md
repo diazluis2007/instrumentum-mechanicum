@@ -4,7 +4,7 @@ Mandatory-Base: v1.1.0 | Repo: https://github.com/diazluis2007/lex-mechanicum.gi
 
 > Line 1 declares the base: lex-mechanicum v1.1.0, profile Library / SDK / CLI, module S, level **L2**. The enforced copy is in `docs/base-spec/`; `instrumentum check` compares its sha256 offline (rule 22). M1–M16 are binding. Do not load the whole specification: always §0–§2, module S and the summary of §4; §5–§6 when planning, §7–§8 when coding and testing, §9–§12 when integrating or reviewing versions. Concrete bindings: `BASE-CONFORMANCE.md`. Contract: `docs/ARCHITECTURE.md`.
 
-`instrumentum` is the single toolset of lex-mechanicum: one artifact (`instrumentum.pyz`) plus `instrumentum.json` and `templates/` give any project the gates of its level without writing governance code. Everything is in English; the only exception is `README.es.md` (ADR-4).
+`instrumentum` is the single toolset of lex-mechanicum: one artifact (`instrumentum.pyz`) plus `instrumentum.json` and `templates/` give any project the gates of its level without writing governance code. Everything is in English; the only exceptions are the Spanish versions `README.es.md` and `templates/README.es.md`, each kept in step with its English pair (ADR-4).
 
 ## How work is done
 

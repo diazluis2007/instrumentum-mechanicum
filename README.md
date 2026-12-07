@@ -10,7 +10,7 @@ Python >= 3.11, standard library only. Third-party tools (ruff, shellcheck, gitl
 
 ## Quick start (adopting a project)
 
-Full detail: [`templates/README.md`](./templates/README.md).
+Full detail: [`templates/README.md`](./templates/README.md) (in Spanish: [`templates/README.es.md`](./templates/README.es.md)).
 
 1. Copy `instrumentum.pyz` from a release tag to `tools/instrumentum.pyz`. `sha256sum` of it must start with the `sha256_12` of that version in `releases-manifest.json` (and in the tag message). Never edit it.
 2. Write `instrumentum.json` at the root (start from `templates/instrumentum.json`). Unknown keys are errors. Optionally pin the tool with the `tool` key.
@@ -96,7 +96,7 @@ Summary of [`AGENTS.md`](./AGENTS.md):
 - Every public top-level function carries a capability tag (ID from `instrumentum id`).
 - `docs/project-graph.jsonl` only changes through `instrumentum graph`.
 - Everything that runs code runs in an ephemeral, rootless, offline container.
-- Everything is in English, except `README.es.md`.
+- Everything is in English, except the Spanish versions `README.es.md` and `templates/README.es.md` (ADR-4).
 
 ## Publishing a version
 

@@ -10,7 +10,7 @@ Python >= 3.11, solo biblioteca estándar. Las herramientas de terceros (ruff, s
 
 ## Inicio rápido (adopción de un proyecto)
 
-Detalle completo: [`templates/README.md`](./templates/README.md).
+Detalle completo: [`templates/README.es.md`](./templates/README.es.md) (en inglés: [`templates/README.md`](./templates/README.md)).
 
 1. Copie `instrumentum.pyz` de una etiqueta de versión a `tools/instrumentum.pyz`. El `sha256sum` del archivo debe empezar por el `sha256_12` de esa versión en `releases-manifest.json` (y en el mensaje de la etiqueta). Nunca lo edite.
 2. Escriba `instrumentum.json` en la raíz (parta de `templates/instrumentum.json`). Las claves desconocidas son errores. Opcionalmente fije la herramienta con la clave `tool`.
@@ -96,7 +96,7 @@ Resumen de [`AGENTS.md`](./AGENTS.md):
 - Cada función pública de nivel superior lleva una etiqueta de capacidad (ID de `instrumentum id`).
 - `docs/project-graph.jsonl` solo cambia mediante `instrumentum graph`.
 - Todo lo que ejecuta código se ejecuta en un contenedor efímero, sin privilegios de root y sin red.
-- Todo está en inglés, excepto `README.es.md`.
+- Todo está en inglés, excepto las versiones en español `README.es.md` y `templates/README.es.md` (ADR-4).
 
 ## Publicación de una versión
 

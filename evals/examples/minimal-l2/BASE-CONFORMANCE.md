@@ -1,8 +1,8 @@
-Mandatory-Base: v1.3.0 | Repo: https://github.com/diazluis2007/lex-mechanicum.git | Profile: Library / SDK / CLI | Modules: S | Level: L2 | SHA256: 5ea6ba01cd11
+Mandatory-Base: v1.4.0 | Repo: https://github.com/diazluis2007/lex-mechanicum.git | Profile: Library / SDK / CLI | Modules: S | Level: L2 | SHA256: fcf09a091f7b
 
 > Binds `BASE-TECHNICAL-SPECIFICATION.md` (§16) to this repository's concrete commands, vocabularies, budgets and debt.
 
-- **Enforced spec version:** `v1.3.0` (`SHA256: 5ea6ba01cd11`)
+- **Enforced spec version:** `v1.4.0` (`SHA256: fcf09a091f7b`)
 - **Upstream spec repo:** `https://github.com/diazluis2007/lex-mechanicum.git`
 - **Profile and modules:** `Library / SDK / CLI` · Modules: `S`
 - **Declared level (§0.8):** `L2` (only ratchets upward; lowering requires an ADR)
@@ -63,3 +63,4 @@ Status is one of `meets`, `partial`, `pending`, `n/a`. Each row key appears exac
 | `v1.1.0` | `2026-12-07` | `ADOPTED` | Initial adoption at level `L2`; gates of that level configured. |
 | `v1.2.0` | 2026-12-08 | `ADOPTED` | Brevity, process, loose files and redundant tests apply; verified with instrumentum v0.5.0. |
 | `v1.3.0` | 2026-12-08 | `ADOPTED` | Bounded mutation dominance (§10.2); verified with instrumentum v0.6.0. |
+| `v1.4.0` | 2026-12-08 | `ADOPTED` | Impact evidence per commit (rule 27) and graph-scoped iteration (§7.8); verified with instrumentum v0.7.0. |

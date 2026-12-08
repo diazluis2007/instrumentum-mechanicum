@@ -1,7 +1,16 @@
 {
   "schema_version": "1.0",
-  "latest_version": "0.6.0",
+  "latest_version": "0.7.0",
   "releases": [
+    {
+      "version": "0.7.0",
+      "tag": "v0.7.0",
+      "released_at": "2026-12-08",
+      "breaking": false,
+      "sha256_12": "cad558207982",
+      "summary": "Impact evidence and scoped iteration (base v1.4.0, ADR-14): `graph impact [--commit REV]` prints the dependents of the staged change (or of REV) from the parent's graph rebuilt from Git and its `Impact:` digest; `graph impact --tests` lists the test files to iterate on; with base v1.4.0 at L2+, `check` fails `process` for a branch commit that edits an existing capability, an untagged helper it names, or a contract file without the matching trailer (rule 27). Templates and examples adopt base v1.4.0.",
+      "migration_notes": "Replace tools/instrumentum.pyz and its sha256_12/version. Adopt base v1.4.0 through the 4 gates of §16.2 to activate rule 27; until then nothing changes. On a branch already open, run `graph impact --commit HASH` for each commit that edits existing code and reword it with its `Impact:` line before merging. Optional: `process.impact_commits` (default 100)."
+    },
     {
       "version": "0.6.0",
       "tag": "v0.6.0",
@@ -17,7 +26,7 @@
       "released_at": "2026-12-08",
       "breaking": false,
       "sha256_12": "88922ec0662a",
-      "summary": "Base v1.2.0 gates (ADR-12), active only when line 1 declares Mandatory-Base v1.2.0 or later: `brevity` summary (comments, docstrings, branch commit messages, \u00a77.7) and the `brevity --channel pr|report` order; `process` summary from L2 (rule 25: every AGENTS.md instruction names its gate or is review-only; rule 26: the citing test is committed before the code); loose files (M13) and instruction references (M12) in `hygiene`; redundant test cases by structure in `testing` (L2) and by executed-line footprint in `runtime` (L3), whose `trace` now also records the lines each case ran.",
+      "summary": "Base v1.2.0 gates (ADR-12), active only when line 1 declares Mandatory-Base v1.2.0 or later: `brevity` summary (comments, docstrings, branch commit messages, §7.7) and the `brevity --channel pr|report` order; `process` summary from L2 (rule 25: every AGENTS.md instruction names its gate or is review-only; rule 26: the citing test is committed before the code); loose files (M13) and instruction references (M12) in `hygiene`; redundant test cases by structure in `testing` (L2) and by executed-line footprint in `runtime` (L3), whose `trace` now also records the lines each case ran.",
       "migration_notes": "Replace tools/instrumentum.pyz and its sha256_12/version. Base v1.1.0 projects: nothing changes. To adopt base v1.2.0: copy the new spec and templates, add `gate:` bindings to AGENTS.md, declare `files.categories`, and list pre-existing brevity, loose-file and redundant-test findings as debt (rule 11)."
     },
     {

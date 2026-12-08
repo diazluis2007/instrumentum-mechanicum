@@ -1,8 +1,8 @@
-Mandatory-Base: v1.3.0 | Repo: https://github.com/diazluis2007/lex-mechanicum.git | Profile: Library / SDK / CLI | Modules: S | Level: L3 | SHA256: 5ea6ba01cd11
+Mandatory-Base: v1.4.0 | Repo: https://github.com/diazluis2007/lex-mechanicum.git | Profile: Library / SDK / CLI | Modules: S | Level: L3 | SHA256: fcf09a091f7b
 
 # Base conformance (`BASE-CONFORMANCE.md`)
 
-- **Enforced version:** lex-mechanicum `v1.3.0` (SHA256 `5ea6ba01cd11`), identical copy of the annotated tag `v1.3.0` in `docs/base-spec/BASE-TECHNICAL-SPECIFICATION.md`.
+- **Enforced version:** lex-mechanicum `v1.4.0` (SHA256 `fcf09a091f7b`), identical copy of the annotated tag `v1.4.0` in `docs/base-spec/BASE-TECHNICAL-SPECIFICATION.md`.
 - **Base repository:** `https://github.com/diazluis2007/lex-mechanicum.git`
 - **Profile and modules:** Library / SDK / CLI · S.
 - **Declared level (§0.8):** L3 (ADR-11; it only goes up, lowering it requires an ADR).
@@ -42,7 +42,7 @@ Mandatory-Base: v1.3.0 | Repo: https://github.com/diazluis2007/lex-mechanicum.gi
 | G-EVAL | Phase 8, R21 | L2 | `instrumentum evals` (`1967f5`): 4 golden scenarios and 7 invariants; the example repository verified end to end with the real images (`b76f7e`, summary `example`) | active |
 | G-CLONE | M2, R5 | L2 / L3 | 5a: unique `object.verb` (`5b4580`); 5b–5c: `instrumentum clones` (`2916ad`, `7ff8e9`) | active |
 | G-FLOW | M5, M13, R12–15 | L2 / L3 | static: `check` → `flows` (`7614bf`); runtime: `trace` (`13468e`) over a second test run and `runtime` (`9a57ca`): callers (static `5e0a77` plus observed), boundary-only mocks, span audit | active |
-| G-PROCESS | M1, M6, R25–26 | L2 | `check` → `process`: instruction bindings (`b6bdf8`), criterion before code (`053131`) | active |
+| G-PROCESS | M1, M6, M13, R18, R25–27 | L2 | `check` → `process`: instruction bindings (`b6bdf8`), criterion before code (`053131`), impact trailer per commit (`acd201`) | active |
 
 ## Core commandments (M1–M16)
 
@@ -80,6 +80,7 @@ None.
 | `v1.1.0` | 2026-12-07 | `ADOPTED` | Initial adoption at L2; the text is identical to the annotated tag and its sha256 is in its manifest. |
 | `v1.2.0` | 2026-12-08 | `ADOPTED` | G1 applies (core, §7). G2: closes skipped process, loose files, verbose prose and redundant tests. G3: `scripts/verify` VERIFIED (L3) with 21 findings fixed; 8 structural and 13 footprint redundant pairs ratcheted as debt. G4: adopted with instrumentum v0.5.0. |
 | `v1.3.0` | 2026-12-08 | `ADOPTED` | G1: §10.2 applies (pruning). G2: removes whole-package mutation from pruning. G3: `scripts/verify` VERIFIED (L3). G4: adopted with instrumentum v0.6.0 (`dominance`). |
+| `v1.4.0` | 2026-12-08 | `ADOPTED` | G1: §4.6 and §7.8 apply (L3 includes L2). G2: impact evidence was review-only here and no agent ran the query. G3: `scripts/verify` VERIFIED (L3), every branch commit carrying its `Impact:` line. G4: adopted with instrumentum v0.7.0. |
 
 ## Not verified yet
 

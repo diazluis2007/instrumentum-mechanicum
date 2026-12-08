@@ -1,10 +1,10 @@
-Mandatory-Base: v1.3.0 | Repo: https://github.com/diazluis2007/lex-mechanicum.git | Profile: <Service / API | Library / SDK / CLI | AI / Agentic System> | Modules: <S, I, A, O, D, T> | Level: <L1 | L2 | L3> | SHA256: <12_HEX_DIGEST>
+Mandatory-Base: v1.4.0 | Repo: https://github.com/diazluis2007/lex-mechanicum.git | Profile: <Service / API | Library / SDK / CLI | AI / Agentic System> | Modules: <S, I, A, O, D, T> | Level: <L1 | L2 | L3> | SHA256: <12_HEX_DIGEST>
 
 # Conformance manifest (`BASE-CONFORMANCE.md`)
 
 > Binds `BASE-TECHNICAL-SPECIFICATION.md` (§16) to this repository's concrete commands, vocabularies, budgets and debt.
 
-- **Enforced spec version:** `v1.3.0` (`SHA256: <12_HEX>`)
+- **Enforced spec version:** `v1.4.0` (`SHA256: <12_HEX>`)
 - **Upstream spec repo:** `https://github.com/diazluis2007/lex-mechanicum.git`
 - **Profile and modules:** `<Profile>` · Modules: `<S, I, A, O, D, T>`
 - **Declared level (§0.8):** `<L1 | L2 | L3>` (only ratchets upward; lowering requires an ADR)
@@ -70,4 +70,4 @@ Status is one of `meets`, `partial`, `pending`, `n/a`. Each row key appears exac
 
 | Upstream tag | Evaluated | Decision (`ADOPTED` \| `DEFERRED` \| `SKIPPED`) | Reasoning (4 gates) |
 |---|---|---|---|
-| `v1.3.0` | `<YYYY-MM-DD>` | `ADOPTED` | Initial adoption at level `<Ln>`; gates of that level configured. |
+| `v1.4.0` | `<YYYY-MM-DD>` | `ADOPTED` | Initial adoption at level `<Ln>`; gates of that level configured. |

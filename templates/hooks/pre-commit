@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Pre-commit secret scan of the staged changes (lex-mechanicum v1.3.0, §8), offline in an ephemeral rootless container.
+# Pre-commit secret scan of the staged changes (lex-mechanicum v1.4.0, §8), offline in an ephemeral rootless container.
 # Install: cp templates/hooks/pre-commit .git/hooks/pre-commit && chmod +x .git/hooks/pre-commit
 # (scripts/verify --prepare pulls the same pinned gitleaks image). Reports are redacted: values never reach the output.
 # This file is instrumentum's (copied from its templates/): keep it out of the `sources` of instrumentum.json.

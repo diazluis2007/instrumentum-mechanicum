@@ -1,4 +1,4 @@
-Mandatory-Base: v1.3.0 | Repo: https://github.com/diazluis2007/lex-mechanicum.git | Profile: Library / SDK / CLI | Modules: S | Level: L3 | SHA256: 5ea6ba01cd11
+Mandatory-Base: v1.4.0 | Repo: https://github.com/diazluis2007/lex-mechanicum.git | Profile: Library / SDK / CLI | Modules: S | Level: L3 | SHA256: fcf09a091f7b
 
 # AGENTS.md — instrumentum-mechanicum
 
@@ -8,7 +8,7 @@ Mandatory-Base: v1.3.0 | Repo: https://github.com/diazluis2007/lex-mechanicum.gi
 
 ## How work is done
 
-1. **Change class (§0.7):** P → tests and gates green; C (new or changed capability or flow) → requirement, `instrumentum graph neighbors --id fn:ID --dir in`, search for duplicates, test budget; A (public contract: orders, configuration keys, JSONL, failure text, templates) → an ADR in `docs/REQUIREMENTS.md` as well. `gate: review-only`
+1. **Change class (§0.7):** P → tests and gates green; C (new or changed capability or flow) → requirement, `instrumentum graph neighbors --id fn:ID --dir in` (pasted into every brief of a slice that edits that ID), search for duplicates, test budget; A (public contract: orders, configuration keys, JSONL, failure text, templates) → an ADR in `docs/REQUIREMENTS.md` as well. `gate: review-only`
 2. **Criterion first (M1, M6):** requirement `[req:ID]` in `docs/REQUIREMENTS.md` and a test in `tests/` (or a scenario in `evals/`) that cites it with `# req: ID` at the start of a line inside the test, red before producing, in its own commit. Whoever writes code does not write its tests and does not edit `tests/`, `evals/` or the requirements: a commit that touches them carries `Oracle-authorized-by: <verifier>`. `gate: process, oracles`
 3. **Capability tag (§4.1):** every top-level function of the sources whose name does not start with `_` carries its two-line tag in the standard grammar, with an ID from `instrumentum id`, a verb of the vocabulary, honest `effects`, a test file that reaches it, and a place in a flow of `docs/ARCHITECTURE.md` (unless it is `public_surface`). The `high` ones are listed in `README.md` and `README.es.md`. `gate: trace, flows`
 4. **Deliberate alteration:** every new oracle is turned red on purpose once (break what it guards, see it fail, restore) before it is trusted. `gate: review-only`
@@ -21,6 +21,8 @@ Mandatory-Base: v1.3.0 | Repo: https://github.com/diazluis2007/lex-mechanicum.gi
 11. **Brevity (§7.7):** comments ≤ 100 characters and ≤ 3 lines, docstrings ≤ 200, commit subjects ≤ 72 and bodies ≤ 400; PR descriptions ≤ 1500 and the final report ≤ 800, checked with `python3 -m instrumentum brevity --channel pr|report`. Longer detail goes to an ADR or `docs/audits/` and is linked. `gate: brevity`
 12. **No loose files (M13):** every tracked file matches a category of `instrumentum.json` (`files.categories`) or an implicit one; no helper scripts outside them. `gate: hygiene`
 13. **Redundant tests (§7.1, §10.2):** a disputed test pair is decided with `python3 -m instrumentum dominance --trace F --pair A~B` on that pair only; never mutate the whole package unless the owner asks. `gate: testing`
+14. **Impact evidence (rules 18, 27):** stage the change, run `python3 -m instrumentum graph impact`, review the dependents it lists, and end the commit message with its `Impact:` line; a commit that edits or removes an existing capability, an untagged helper it names, or a contract file without it fails. `gate: process`
+15. **Iterate on the graph's scope (§7.8):** while working, run only the test files of `python3 -m instrumentum graph impact --tests` plus the ones you add; read the incoming `verifies` edges before adding a case and extend an existing case of the same requirement instead; only `scripts/verify` over the whole suite gives the verdict. `gate: review-only`
 
 ## Where each thing lives
 

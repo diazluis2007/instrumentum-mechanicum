@@ -128,11 +128,15 @@ Method: `T` = automated test in `tests/` (or a scenario in `evals/`) that cites 
 
 [req:4e1734] The system must find redundant test cases by footprint (§7.1, L3) · criterion: `runtime --trace F` fails with `[rule §7.1] A ~ B` for each pair of Python test cases of the same layer that cite a common requirement and whose sets of executed source lines in F (its `lines` records) are equal and not empty; the allow list of `29572c` applies, and a `redundant-footprint A~B` debt entry hides the pair and fails with `[rule 11]` when the pair is no longer redundant · method: T · priority: high · status: active
 
+### Bounded mutation (base v1.3.0, §10.2)
+
+[req:359533] The system must decide a disputed test pair by bounded mutation (§10.2) · criterion: `dominance --trace F [--pair A~B …]` (A, B as `FILE:CASE`) takes the given pairs, or every redundant pair that `check` (structure) and `runtime` (footprint) report outside the allow list; for each pair it mutates only the Python source lines the two cases ran according to the `lines` records of F (comparison, boolean, `not`, constant, `+`/`-` and `return` mutations), at most `dominance.mutants` (default 30, chosen with `dominance.seed`), in a temporary copy of the repository, and runs only those two cases against each mutant with `dominance.command` (default: the built-in unittest runner), each run bounded by `dominance.call_s` (default 30) and the pair by `dominance.timeout` (default 120 s); it prints one line per pair: `same kills` (keep the faster case), `keep A, delete B` (A's kill set strictly larger), `not redundant` (each kills a mutant the other misses) or `undecided` (no footprint, a case fails unmutated, no mutant, or the budget ran out); it never writes the repository and never mutates a line outside the pair's footprint; without `--trace` it is invalid usage (rc 2) · method: T · priority: medium · status: active
+
 ## Planned requirements (later versions)
 
 [req:cabfdf] The system must read JavaScript/TypeScript and Go through pinned external tools (lizard complexity, JUnit XML tests, eslint and golangci-lint output) without running them · criterion: one example repository per language in `evals/` reaches its golden transcript · method: T · priority: high · status: planned
 
-[req:d52240] The system must read mutation testing reports (mutmut, Stryker) for the pruning protocol of §10.2 · criterion: kill scores per test are compared before and after pruning · method: T · priority: medium · status: planned
+[req:d52240] The system must read mutation testing reports (mutmut, Stryker) for the pruning protocol of §10.2 · criterion: kill scores per test are compared before and after pruning · method: T · priority: medium · status: retired
 
 ## Decisions (ADR)
 

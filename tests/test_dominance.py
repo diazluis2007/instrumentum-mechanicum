@@ -85,7 +85,11 @@ class DominanceTest(unittest.TestCase):
         # req: 359533
         failing = self.pair("test_pos", "test_wrong")[1]
         unseen = self.pair("test_pos", "test_unknown")[1]
-        self.assertEqual(("undecided" in failing, "undecided" in unseen), (True, True), msg=failing + unseen)
+        cfg = {"sources": ["src/*.py"], "docs": ["docs/*.md"], "tests": ["tests/test_*.py"], "dominance": {"timeout": 0}}
+        (self.repo / "instrumentum.json").write_text(json.dumps(cfg), encoding="utf-8")
+        spent = self.pair("test_neg", "test_pos")[1]
+        self.assertEqual(("undecided" in failing, "undecided" in unseen, "budget of 0 s ran out" in spent), (True, True, True),
+                         msg=failing + unseen + spent)
 
     def test_trace_is_required(self):
         # req: 359533

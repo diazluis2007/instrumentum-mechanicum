@@ -86,8 +86,9 @@ class CallersTest(FlowCase):
         # Partitions: never referenced; only self-referenced; only mentioned in a comment.
         helpers = [("_unused", "def _unused():\n    return 1"), ("_walk", "def _walk(n):\n    return _walk(n - 1) if n else 0"),
                    ("_unused", "def _unused():\n    return 1\n\n\n# _unused is only mentioned here")]
-        seen = [has(self.scan({"src/app.py": app_with(code)})[2], f"[FAIL] [rule 13] src/app.py {name}") for name, code in helpers]
-        self.assertEqual(seen, [True] * 3)
+        seen = [(has(r[2], f"[FAIL] [rule 13] src/app.py {name}"), r[1]["flows"][1] >= 1)
+                for name, code in helpers for r in [self.scan({"src/app.py": app_with(code)})]]
+        self.assertEqual(seen, [(True, True)] * 3)
     def test_reference_from_code_passes(self):
         # req: 755ab7
         app = app_with("def _unused():\n    return 1")

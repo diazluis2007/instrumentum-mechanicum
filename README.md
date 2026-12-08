@@ -31,7 +31,7 @@ python3 -m instrumentum [--repo DIR] ORDER
 
 | Order | Behaviour |
 |---|---|
-| `graph SUB …` | the project graph (§4.4): `fmt [--check]`, `add-node`, `add-edge`, `remove`, `derive [--out F]`, `check`, `summary`, `neighbors` |
+| `graph SUB …` | the project graph (§4.4): `fmt [--check]`, `add-node`, `add-edge`, `remove`, `derive [--out F]`, `check`, `summary`, `neighbors`, `impact [--tests] [--commit REV]` (dependents of the staged change or of REV and its `Impact:` trailer, rule 27; with `--tests`, the test files to iterate on, §7.8) |
 | `check` | every static gate of the declared level; prints the debt count and one summary per gate |
 | `run-tests [--junit F …] [--junit-out F]` | test outcome from JUnit XML, or from the built-in runner when no `--junit` is given |
 | `evals` | golden scenarios and invariants |
@@ -72,7 +72,7 @@ The level comes from line 1 of `AGENTS.md` (`Level: Ln`); `check` runs only the 
 | `clones` | `clones` | L3 |
 | `runtime` | `runtime` over the calls `trace` recorded during a second test run | L3 |
 
-With base v1.2.0 or later (ADR-12), `check` also measures comment, docstring and commit-message length (`brevity`), finds tracked files outside every declared category and instructions citing missing paths or IDs (`hygiene`), redundant test cases (`testing` from L2, `runtime` at L3), and from L2 checks that every instruction of `AGENTS.md` names its gate and that the criterion was committed before the code (`process`).
+With base v1.2.0 or later (ADR-12), `check` also measures comment, docstring and commit-message length (`brevity`), finds tracked files outside every declared category and instructions citing missing paths or IDs (`hygiene`), redundant test cases (`testing` from L2, `runtime` at L3), and from L2 checks that every instruction of `AGENTS.md` names its gate and that the criterion was committed before the code (`process`). With base v1.4.0 or later (ADR-14), `process` also checks that every branch commit that edits an existing capability or contract carries the `Impact:` trailer `graph impact` prints.
 
 `verdict` reports `VERIFIED (Ln)` only when every expected summary is present with zero failures and zero skips, and first prints the debt count and the planned requirements. A header without `Level` is L3: without the `clones` and `runtime` summaries, which the template's `scripts/verify` runs at L3, the verdict is `UNVERIFIED (L3)` (ADR-9). Skipped tests print their blast radius (`[SKIP] …`).
 
@@ -106,6 +106,7 @@ Summary of [`AGENTS.md`](./AGENTS.md):
 - Criterion first: a requirement in `docs/REQUIREMENTS.md` and a test citing it (`# req: ID`), red before the code. Whoever writes code does not edit `tests/`, `evals/` or the requirements; such commits carry `Oracle-authorized-by: <verifier>`.
 - Every public top-level function carries a capability tag (ID from `instrumentum id`).
 - `docs/project-graph.jsonl` only changes through `instrumentum graph`.
+- A commit that edits an existing capability carries the `Impact:` line of `graph impact`; iterate on the tests of `graph impact --tests`, close with `scripts/verify`.
 - Everything that runs code runs in an ephemeral, rootless, offline container.
 - Everything is in English, except the Spanish versions `README.es.md` and `templates/README.es.md` (ADR-4).
 
@@ -178,6 +179,11 @@ Summary of [`AGENTS.md`](./AGENTS.md):
 - `[fn:5405d1]` redundant-cases.verify
 - `[fn:6246c6]` footprints.verify
 - `[fn:253fed]` pair-dominance.compute
+- `[fn:6c6853]` impact.compute
+- `[fn:6cbc24]` changes.list
+- `[fn:7de27b]` change-impact.fetch
+- `[fn:b0e6e8]` tests.list
+- `[fn:acd201]` impact.verify
 
 ## License
 

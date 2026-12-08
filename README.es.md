@@ -31,7 +31,7 @@ python3 -m instrumentum [--repo DIR] ORDER
 
 | Orden | Comportamiento |
 |---|---|
-| `graph SUB …` | el grafo del proyecto (§4.4): `fmt [--check]`, `add-node`, `add-edge`, `remove`, `derive [--out F]`, `check`, `summary`, `neighbors` |
+| `graph SUB …` | el grafo del proyecto (§4.4): `fmt [--check]`, `add-node`, `add-edge`, `remove`, `derive [--out F]`, `check`, `summary`, `neighbors`, `impact [--tests] [--commit REV]` (dependientes del cambio preparado o de REV y su línea `Impact:`, regla 27; con `--tests`, los archivos de prueba con los que iterar, §7.8) |
 | `check` | cada compuerta estática del nivel declarado; imprime el conteo de deuda y un resumen por compuerta |
 | `run-tests [--junit F …] [--junit-out F]` | resultado de las pruebas desde XML de JUnit, o desde el ejecutor integrado cuando no se da `--junit` |
 | `evals` | escenarios dorados e invariantes |
@@ -72,7 +72,7 @@ El nivel proviene de la línea 1 de `AGENTS.md` (`Level: Ln`); `check` ejecuta s
 | `clones` | `clones` | L3 |
 | `runtime` | `runtime` sobre las llamadas que `trace` registró en una segunda corrida de las pruebas | L3 |
 
-Con la base v1.2.0 o posterior (ADR-12), `check` también mide la longitud de comentarios, docstrings y mensajes de commit (`brevity`), encuentra archivos versionados fuera de toda categoría declarada e instrucciones que citan rutas o IDs inexistentes (`hygiene`), casos de prueba redundantes (`testing` desde L2, `runtime` en L3), y desde L2 comprueba que cada instrucción de `AGENTS.md` nombra su control y que el criterio se confirmó antes que el código (`process`).
+Con la base v1.2.0 o posterior (ADR-12), `check` también mide la longitud de comentarios, docstrings y mensajes de commit (`brevity`), encuentra archivos versionados fuera de toda categoría declarada e instrucciones que citan rutas o IDs inexistentes (`hygiene`), casos de prueba redundantes (`testing` desde L2, `runtime` en L3), y desde L2 comprueba que cada instrucción de `AGENTS.md` nombra su control y que el criterio se confirmó antes que el código (`process`). Con la base v1.4.0 o posterior (ADR-14), `process` también comprueba que cada commit de la rama que edita una capacidad o un contrato existente lleve la línea `Impact:` que imprime `graph impact`.
 
 `verdict` informa `VERIFIED (Ln)` solo cuando todos los resúmenes esperados están presentes, con cero fallos y cero omitidos, e imprime antes el conteo de deuda y los requisitos planificados. Una cabecera sin `Level` es L3: sin los resúmenes `clones` y `runtime`, que el `scripts/verify` de la plantilla corre en L3, el veredicto es `UNVERIFIED (L3)` (ADR-9). Las pruebas omitidas imprimen su radio de impacto (`[SKIP] …`).
 
@@ -106,6 +106,7 @@ Resumen de [`AGENTS.md`](./AGENTS.md):
 - Criterio primero: un requisito en `docs/REQUIREMENTS.md` y una prueba que lo cite (`# req: ID`), en rojo antes del código. Quien escribe código no edita `tests/`, `evals/` ni los requisitos; esos commits llevan `Oracle-authorized-by: <verifier>`.
 - Cada función pública de nivel superior lleva una etiqueta de capacidad (ID de `instrumentum id`).
 - `docs/project-graph.jsonl` solo cambia mediante `instrumentum graph`.
+- Un commit que edita una capacidad existente lleva la línea `Impact:` de `graph impact`; itere con las pruebas de `graph impact --tests` y cierre con `scripts/verify`.
 - Todo lo que ejecuta código se ejecuta en un contenedor efímero, sin privilegios de root y sin red.
 - Todo está en inglés, excepto las versiones en español `README.es.md` y `templates/README.es.md` (ADR-4).
 
@@ -178,6 +179,11 @@ Resumen de [`AGENTS.md`](./AGENTS.md):
 - `[fn:5405d1]` redundant-cases.verify
 - `[fn:6246c6]` footprints.verify
 - `[fn:253fed]` pair-dominance.compute
+- `[fn:6c6853]` impact.compute
+- `[fn:6cbc24]` changes.list
+- `[fn:7de27b]` change-impact.fetch
+- `[fn:b0e6e8]` tests.list
+- `[fn:acd201]` impact.verify
 
 ## Licencia
 

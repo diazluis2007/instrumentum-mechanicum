@@ -1,8 +1,8 @@
-Mandatory-Base: v1.2.0 | Repo: https://github.com/diazluis2007/lex-mechanicum.git | Profile: Library / SDK / CLI | Modules: S | Level: L3 | SHA256: 7fcdadc64e24
+Mandatory-Base: v1.3.0 | Repo: https://github.com/diazluis2007/lex-mechanicum.git | Profile: Library / SDK / CLI | Modules: S | Level: L3 | SHA256: 5ea6ba01cd11
 
 # Base conformance (`BASE-CONFORMANCE.md`)
 
-- **Enforced version:** lex-mechanicum `v1.2.0` (SHA256 `7fcdadc64e24`), identical copy of the annotated tag `v1.2.0` in `docs/base-spec/BASE-TECHNICAL-SPECIFICATION.md`.
+- **Enforced version:** lex-mechanicum `v1.3.0` (SHA256 `5ea6ba01cd11`), identical copy of the annotated tag `v1.3.0` in `docs/base-spec/BASE-TECHNICAL-SPECIFICATION.md`.
 - **Base repository:** `https://github.com/diazluis2007/lex-mechanicum.git`
 - **Profile and modules:** Library / SDK / CLI · S.
 - **Declared level (§0.8):** L3 (ADR-11; it only goes up, lowering it requires an ADR).
@@ -22,7 +22,7 @@ Mandatory-Base: v1.2.0 | Repo: https://github.com/diazluis2007/lex-mechanicum.gi
 - **Secrets:** gitleaks `8.21.2` (`ghcr.io/gitleaks/gitleaks@sha256:0e99e8821643ea5b235718642b93bb32486af9c8162c8b8731f7cbdc951a7f46`) with `--redact`.
 - **Verification images:** `localhost/instrumentum-verify:1` from `tools/Containerfile.verify` (`python:3.11-slim` by digest and `git=1:2.39.5-0+deb12u3`), and `localhost/minimal-l2-verify:1` from the example's own `tools/Containerfile.verify` (the copy of the template).
 - **Hermetic container (M8):** `podman run --rm --userns=keep-id --cap-drop=ALL --security-opt=no-new-privileges --read-only --tmpfs /tmp --network none -v "$PWD:/w:ro"`.
-- **Redundant tests (§7.1):** `testing.redundancy` 0.85 (structure, `5405d1`) and identical executed-line footprints at L3 (`6246c6`); no mutation tool bound (§10.2: the verifier decides which case of a pair goes).
+- **Redundant tests (§7.1):** `testing.redundancy` 0.85 (structure, `5405d1`) and identical executed-line footprints at L3 (`6246c6`); pairs in dispute are decided on demand by `dominance` (`253fed`): only their footprint lines, 30 mutants and 120 s per pair; the whole package is never mutated (§10.2).
 - **Brevity (§7.7):** defaults of `brevity` in `instrumentum.json` (comment 100, block 3 lines, docstring 200, subject 72, body 400, PR 1500, report 800); none raised.
 - **File categories (M13):** `files.categories` of `instrumentum.json` (tooling, templates, test support, examples, audits) plus the implicit ones.
 - **Instruction sections (rule 25):** every section of `AGENTS.md`.
@@ -52,7 +52,7 @@ Mandatory-Base: v1.2.0 | Repo: https://github.com/diazluis2007/lex-mechanicum.gi
 | M2 | Tag per unit, unique ID and `object.verb`, generated catalog; structural and behavioural clones checked by `clones` (one allowed pair, listed below) | meets |
 | M3 | Every check is code; lint and images pinned by digest | meets |
 | M4 | Timeouts on every subprocess (git, derive_command, evals steps, build); bounded graph queries; linear derivation (scale invariants) | meets |
-| M5 | Tests by behaviour, seeded invariants, deliberate alterations of every requirement recorded in the commits; no mutation-testing tool yet (planned `d52240`) | partial |
+| M5 | Tests by behaviour, seeded invariants, deliberate alterations of every requirement recorded in the commits; disputed test pairs decided by bounded mutation (`359533`); the whole package is mutated only if the owner asks for that audit | meets |
 | M6 | Oracle protection (`oracles` gate); tests written by workers other than the code authors | meets |
 | M7 | Configuration, JUnit XML, linter output, gitleaks report, derive output and remote manifests validated before use | meets |
 | M8 | Offline rootless verification with a read-only tree; secrets reported without values | meets |
@@ -79,11 +79,12 @@ None.
 |---|---|---|---|
 | `v1.1.0` | 2026-12-07 | `ADOPTED` | Initial adoption at L2; the text is identical to the annotated tag and its sha256 is in its manifest. |
 | `v1.2.0` | 2026-12-08 | `ADOPTED` | G1 applies (core, §7). G2: closes skipped process, loose files, verbose prose and redundant tests. G3: `scripts/verify` VERIFIED (L3) with 21 findings fixed; 8 structural and 13 footprint redundant pairs ratcheted as debt. G4: adopted with instrumentum v0.5.0. |
+| `v1.3.0` | 2026-12-08 | `ADOPTED` | G1: §10.2 applies (pruning). G2: removes whole-package mutation from pruning. G3: `scripts/verify` VERIFIED (L3). G4: adopted with instrumentum v0.6.0 (`dominance`). |
 
 ## Not verified yet
 
 - JavaScript/TypeScript and Go adapters (planned `cabfdf`).
-- Mutation reports (`d52240`). Rules 13–15 at run time cover the Python code only: the shell units (`scripts/verify`, templates) are audited statically.
+- Bounded mutation dominance (`359533`) covers Python sources and unittest-style cases by default; other runners need `dominance.command`. Rules 13–15 at run time cover the Python code only: the shell units (`scripts/verify`, templates) are audited statically.
 - Rule 5c probes only annotated pure functions: 10 of this repository are not probed (reported by `clones`).
 - Redundant cases by footprint (§7.1, L3) cover Python test cases only; shell cases are compared by structure.
 - PR descriptions and agent reports are bounded only where CI or the agent harness pipes them to `brevity --channel`.

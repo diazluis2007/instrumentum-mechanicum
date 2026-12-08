@@ -10,6 +10,7 @@
   "releases": {"manifest": "releases-manifest.json", "artifact": "instrumentum.pyz",
                "version_file": "instrumentum/__init__.py", "version_pattern": "VERSION = \"(\\d+\\.\\d+\\.\\d+)\""},
   "rules": {"effects": {"python": true, "shell": true}},
+  "testing": {"integration": ["tests/test_dominance.py"]},
   "verify": {"extra_summaries": ["build", "example"]},
   "files": {"categories": {"tooling": ["tools/Containerfile.verify"], "templates": ["templates/**"],
                             "test-support": ["tests/support.py", "tests/__init__.py"], "examples": ["evals/examples/**"],

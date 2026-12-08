@@ -64,6 +64,7 @@ DEFAULTS: dict = {
                 "pr": 1500, "report": 800, "paths": None},
     "files": {"categories": {}},
     "process": {"sections": None},
+    "dominance": {"mutants": 30, "timeout": 120, "call_s": 30, "seed": 20261207, "command": None},
 }
 
 # Shapes of the keys whose default is null: name → type, or a dict of allowed sub-keys.
@@ -83,6 +84,7 @@ _NULLABLE: dict[str, object] = {
     "evals.command": list,
     "brevity.paths": list,
     "process.sections": list,
+    "dominance.command": list,
 }
 _MAPS = {"debt.kinds"}  # free keys, string values
 _LIST_MAPS = {"files.categories"}  # free keys, lists of strings

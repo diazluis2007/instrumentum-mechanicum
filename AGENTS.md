@@ -1,4 +1,4 @@
-Mandatory-Base: v1.2.0 | Repo: https://github.com/diazluis2007/lex-mechanicum.git | Profile: Library / SDK / CLI | Modules: S | Level: L3 | SHA256: 7fcdadc64e24
+Mandatory-Base: v1.3.0 | Repo: https://github.com/diazluis2007/lex-mechanicum.git | Profile: Library / SDK / CLI | Modules: S | Level: L3 | SHA256: 5ea6ba01cd11
 
 # AGENTS.md — instrumentum-mechanicum
 
@@ -20,6 +20,7 @@ Mandatory-Base: v1.2.0 | Repo: https://github.com/diazluis2007/lex-mechanicum.gi
 10. **Release discovery:** `instrumentum spec-sync` (with network, outside verification); each new base release is logged in `BASE-CONFORMANCE.md` after the 4 gates of §16.2. `gate: spec`
 11. **Brevity (§7.7):** comments ≤ 100 characters and ≤ 3 lines, docstrings ≤ 200, commit subjects ≤ 72 and bodies ≤ 400; PR descriptions ≤ 1500 and the final report ≤ 800, checked with `python3 -m instrumentum brevity --channel pr|report`. Longer detail goes to an ADR or `docs/audits/` and is linked. `gate: brevity`
 12. **No loose files (M13):** every tracked file matches a category of `instrumentum.json` (`files.categories`) or an implicit one; no helper scripts outside them. `gate: hygiene`
+13. **Redundant tests (§7.1, §10.2):** a disputed test pair is decided with `python3 -m instrumentum dominance --trace F --pair A~B` on that pair only; never mutate the whole package unless the owner asks. `gate: testing`
 
 ## Where each thing lives
 

@@ -24,6 +24,7 @@ from instrumentum.model import Project
 from instrumentum.report import Finding, emit_summary
 from instrumentum.tools.catalog import compute_catalog
 from instrumentum.tools.clones import verify_clones
+from instrumentum.tools.dominance import compute_dominance
 from instrumentum.tools.evals import run_evals
 from instrumentum.tools.ids import create_id
 from instrumentum.tools.lint import verify_lint
@@ -34,7 +35,7 @@ from instrumentum.tools.specsync import spec_sync
 from instrumentum.tools.verdict import emit_verdict
 
 USAGE = ("usage: instrumentum [--repo DIR] ORDER\n  orders: graph SUB…, check, run-tests [--junit F…] [--junit-out F], evals, lint, "
-         "secrets, verdict [--expect A,B], brevity --channel pr|report, clones, trace --out F -- CMD…, runtime --trace F, catalog, id, spec-sync [--check], version")
+         "secrets, verdict [--expect A,B], brevity --channel pr|report, dominance --trace F [--pair A~B…], clones, trace --out F -- CMD…, runtime --trace F, catalog, id, spec-sync [--check], version")
 L1_GATES = ("spec", "testing", "oracles", "hygiene", "releases")
 L2_GATES = ("trace", "flows")
 
@@ -146,6 +147,14 @@ def _dispatch(order: str, args: list[str], root: Path) -> int:
         return verify_runtime(project, o["--trace"][0])
     if order == "clones":
         return verify_clones(project)
+    if order == "dominance":
+        o = _options(args, ("--trace", "--pair"))
+        if len(o["--trace"]) != 1:
+            raise Usage("dominance needs --trace FILE (from instrumentum trace)")
+        pairs = [tuple(p.split("~", 1)) for p in o["--pair"]]
+        if any(len(p) != 2 or ":" not in p[0] or ":" not in p[1] for p in pairs):
+            raise Usage("a pair is FILE:CASE~FILE:CASE")
+        return compute_dominance(project, o["--trace"][0], pairs)  # type: ignore[arg-type]
     if order == "brevity":
         o = _options(args, ("--channel",))
         if o["--channel"] not in (["pr"], ["report"]):

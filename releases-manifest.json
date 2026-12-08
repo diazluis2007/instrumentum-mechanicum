@@ -1,7 +1,16 @@
 {
   "schema_version": "1.0",
-  "latest_version": "0.5.0",
+  "latest_version": "0.6.0",
   "releases": [
+    {
+      "version": "0.6.0",
+      "tag": "v0.6.0",
+      "released_at": "2026-12-08",
+      "breaking": false,
+      "sha256_12": "ab9ace28cab7",
+      "summary": "Bounded mutation dominance (base v1.3.0, ADR-13): the on-demand order `dominance --trace F [--pair A~B]` decides each disputed test pair by mutating only the Python source lines its two cases ran, in a temporary copy, running only those two cases, within a mutant cap and a time budget; it reports same kills, keep and delete, not redundant, or undecided. Never part of scripts/verify; never mutates the whole package. Templates and examples adopt base v1.3.0.",
+      "migration_notes": "Replace tools/instrumentum.pyz and its sha256_12/version. Nothing changes in scripts/verify. To decide a redundant pair: run your tests under `trace`, then `dominance --trace F --pair A~B`; tune `dominance` in instrumentum.json if needed."
+    },
     {
       "version": "0.5.0",
       "tag": "v0.5.0",

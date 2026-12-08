@@ -45,6 +45,7 @@ python3 -m instrumentum [--repo DIR] ORDER
 | `trace --out F -- CMD…` | L3: runs CMD (a Python test run) with a profiler that records, per test case, the calls into the project's Python functions (subprocesses included) |
 | `runtime --trace F` | L3: rule 13 with the observed callers added to the static ones, rule 14 (no mock of a project module in flow tests) and rule 15 (declared spans observed, no undeclared detour with effects) |
 | `brevity --channel pr\|report` | a PR description or an agent's final report on stdin, bounded outside fenced blocks (§7.7, base v1.2.0); for CI or the agent harness, not part of the verdict |
+| `dominance --trace F [--pair A~B …]` | on demand: decides each disputed test pair by mutating only the lines its two cases ran, under a mutant cap and a time budget (§10.2); never the whole package |
 | `version` | prints `instrumentum X.Y.Z` |
 
 Exit codes: `0` success, `1` failures found (for `spec-sync`: new releases), `2` invalid usage (including an argument the order does not define), invalid configuration or unreadable input.
@@ -84,7 +85,7 @@ Every key is optional; defaults are the standard grammar of the base. A typo is 
   "sources": ["src/**/*.py"],
   "tests": ["tests/**/test_*.py"],
   "docs": ["*.md", "docs/**/*.md"],
-  "tool": {"path": "tools/instrumentum.pyz", "sha256_12": "0123456789ab", "version": "0.5.0"}
+  "tool": {"path": "tools/instrumentum.pyz", "sha256_12": "0123456789ab", "version": "0.6.0"}
 }
 ```
 
@@ -176,6 +177,7 @@ Summary of [`AGENTS.md`](./AGENTS.md):
 - `[fn:053131]` commit-order.verify
 - `[fn:5405d1]` redundant-cases.verify
 - `[fn:6246c6]` footprints.verify
+- `[fn:253fed]` pair-dominance.compute
 
 ## License
 

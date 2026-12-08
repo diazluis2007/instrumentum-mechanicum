@@ -26,7 +26,7 @@
 | `instrumentum/adapters/python.py`, `adapters/shell.py` | language units, references, effects, test cases, complexity |
 | `instrumentum/graph.py` | the `graph` order (§4.4, rules 16–20) |
 | `instrumentum/gates/*.py` | one module per gate group (spec, testing, oracles, hygiene, releases, trace, flows, debt; from base v1.2.0 brevity, process, redundancy) and the summaries each level expects (`levels.py`) |
-| `instrumentum/tools/*.py` | run-tests (JUnit), lint, secrets, verdict, catalog, ids, spec-sync, evals |
+| `instrumentum/tools/*.py` | run-tests (JUnit), lint, secrets, verdict, catalog, ids, spec-sync, evals, clones, trace/runtime, dominance |
 | `scripts/build` | reproducible `instrumentum.pyz` (zipapp) |
 | `scripts/verify` | this repository's verification, generated from `templates/scripts/verify` |
 | `templates/` | files an adopting project copies |
@@ -63,6 +63,7 @@ Failure line (stderr): `[FAIL] [rule R] OBJECT: expected E; observed O; action: 
 | `trace --out F -- CMD…` | L3 (ADR-11): runs CMD with a temporary `sitecustomize` that installs a profiler in every Python process of the run; appends to F one JSON line `{"caller", "callee", "test", "case"}` per distinct call into a function of the Python `sources`, and one line `{"lines": ["FILE:N", …], "test", "case"}` per test case and process with the source lines it ran (§7.1 footprints); returns CMD's exit code |
 | `runtime --trace F` | L3: rule 13 (static callers plus observed production callers), rule 14 (`patch`, `patch.object`, `patch.dict` of a project module in a flow's test file), rule 15 (each unconditional declared span observed in the flow's test file; in the test cases that observed all its unconditional spans, no undeclared call from the flow to a capability with effects write, external or irreversible); summary `runtime` |
 | `brevity --channel pr\|report` | a PR description or an agent's final report on stdin, bounded by `brevity.pr` or `brevity.report` outside fenced code blocks (§7.7, ADR-12); summary `brevity-pr` or `brevity-report`; not part of the verdict: CI or the agent harness runs it before publishing |
+| `dominance --trace F [--pair A~B …]` | on demand, never inside `scripts/verify` (§10.2, base v1.3.0): for each given pair, or each redundant pair `check` and `runtime` report outside the allow list, mutates only the Python source lines the two cases ran (from the `lines` records of F), at most `dominance.mutants`, in a temporary copy, and runs only those two cases against each mutant within `dominance.call_s` per run and `dominance.timeout` per pair; prints `A ~ B: same kills …`, `keep A, delete B …`, `not redundant …` or `undecided …` per pair and `dominance: N pairs`; rc 0, or 2 without `--trace` or with a malformed pair. It never writes the repository and never mutates the whole package |
 | `version` | prints `instrumentum X.Y.Z` |
 
 ### Gates, summaries and levels
@@ -153,7 +154,8 @@ Every key is optional; the defaults below are the standard grammar of the base (
   "brevity": {"comment_line": 100, "comment_block": 3, "docstring": 200, "commit_subject": 72, "commit_body": 400,
               "pr": 1500, "report": 800, "paths": null},
   "files": {"categories": {}},
-  "process": {"sections": null}
+  "process": {"sections": null},
+  "dominance": {"mutants": 30, "timeout": 120, "call_s": 30, "seed": 20261207, "command": null}
 }
 ```
 
@@ -184,6 +186,7 @@ Meaning of the keys:
 - `testing.redundancy` (base v1.2.0, §7.1): the shingle Jaccard similarity (shingles of `clones.shingle` tokens, or the whole body when shorter) at which two test cases of one layer citing a common requirement are redundant. The verifier lists accepted pairs as `` - `FILE:CASE, FILE:CASE`: reason `` under `## Allowed redundant tests (§7.1)` in the conformance document.
 - `brevity` (base v1.2.0, §7.7): ceilings in characters (`comment_block` in lines); `paths`: globs of the files whose comments and docstrings are measured (null: the sources and the tests). A comment is measured from its marker; tag lines with their fields line, citation lines and the comment block that opens a file are not counted, and tag and citation lines break a run. Commit messages are measured for the non-merge commits of `merge-base(main, HEAD)..HEAD`, the body without a last paragraph made only of `Name: value` trailer lines.
 - `files.categories` (base v1.2.0, M13): category name → globs; every tracked file must match one of them or an implicit category (the `sources`, `tests` and `docs` globs, the documents, the evals scenarios and invariants, the stored graph, `instrumentum.json`, the paths of `tool`, `flags`, `releases` and `debt.file`, `.gitignore`, `.gitattributes`, `LICENSE*`).
+- `dominance` (§10.2): `mutants` caps the mutants of one pair (a seeded sample when there are more), `timeout` is the wall-clock budget of one pair in seconds and `call_s` of one case run; `command` (optional) is the argv that runs one case, with `{module}` (the test file relative to `testing.dir`, dotted), `{case}` (its qualified name) and `{file}` replaced; null runs `python3 -m unittest {module}.{case}` with `testing.dir` and the root on `PYTHONPATH`. Mutations: a single comparison operator swapped, `and`/`or` swapped, `not` removed, `+`/`-` swapped, an integer plus one, a boolean negated, a returned value replaced by `None`.
 - `process.sections` (base v1.2.0, rule 25): the headings (text after the `#` marks) of the agents document whose top-level list items are instructions; null means every section. A binding is `` `gate: NAME, NAME` `` or `` `gate: review-only` `` on the item's first line; a name is a summary the verdict expects at the declared level or a gate of Appendix A (`G-SPEC`, `G-TEST`, `G-LINT`, `G-HYGIENE`, `G-TRACE`, `G-GRAPH`, `G-EVAL`, `G-CLONE`, `G-FLOW`, `G-PROCESS`) with at least one of its summaries expected.
 - `clones` (L3, ADR-10): rule 5b compares units of at least `min_tokens` normalized tokens by the Jaccard similarity of their `shingle`-token shingles (MinHash bands give candidates, the exact similarity decides) and fails at `threshold` or above; rule 5c probes tagged top-level Python functions with `effects: none`, more than `min_statements` statements and supported annotations (int, float, str, bool, None, `list[...]`, `dict[str, ...]`, `Optional`/`X | None`), grouped by signature, on boundary inputs plus `probes` inputs from `seed`, with `call_ms` per call and `timeout` for the whole probe. A pair is a behavioural clone when every output (value, floats to 12 significant digits, or exception type) agrees and the generated inputs returned at least two different values. The verifier lists accepted pairs as `` - `FILE:QUALNAME, FILE:QUALNAME`: reason `` under `## Allowed clones (rule 5)` in the conformance document; a listed pair that is no longer a clone fails.
 
@@ -271,6 +274,9 @@ Each flow lists, in `spans`, the expected call edges (`->?` = conditional); the 
 
 [fl:6601ab] text.judge_flow: instrumentum brevity --channel pr|report → a PR description or an agent report within its ceiling
   trigger: instrumentum brevity --channel pr · spans: e0bd8c -> f8ebb3, f8ebb3 -> 566a5e · output: == SUMMARY brevity-pr … or == SUMMARY brevity-report …; rc 1 over the ceiling, 2 without a valid channel · verification: tests/test_base120.py · requirement: 37a45a
+
+[fl:645d0a] tests.dominance_flow: instrumentum dominance --trace F → one decision per disputed test pair from bounded mutation
+  trigger: instrumentum dominance --trace F · spans: e0bd8c -> 253fed, 253fed -> b495b8, 253fed ->? 5405d1, 253fed ->? 6246c6 · output: one line per pair (same kills, keep and delete, not redundant, undecided) and `dominance: N pairs` · verification: tests/test_dominance.py · requirement: 359533
 
 [fl:6419c7] repo.inspect_flow: instrumentum catalog, id or spec-sync → generated catalog, a new ID or newer releases
   trigger: instrumentum catalog · spans: e0bd8c ->? cd41c6, e0bd8c ->? 39b13d, e0bd8c ->? d82b68 · output: Markdown on stdout, one ID, or release lines with rc 1/0/2 · verification: tests/test_tools.py · requirement: 78d687,7a6fa3,9b5d30

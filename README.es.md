@@ -45,6 +45,7 @@ python3 -m instrumentum [--repo DIR] ORDER
 | `trace --out F -- CMD…` | L3: corre CMD (una corrida de pruebas de Python) con un perfilador que registra, por caso de prueba, las llamadas a funciones de Python del proyecto (subprocesos incluidos) |
 | `runtime --trace F` | L3: regla 13 sumando los llamadores observados a los estáticos, regla 14 (ningún mock de un módulo del proyecto en pruebas de flujo) y regla 15 (spans declarados observados, sin desvíos no declarados con efectos) |
 | `brevity --channel pr\|report` | descripción de PR o informe final de un agente por stdin, acotado fuera de los bloques cercados (§7.7, base v1.2.0); para CI o el harness del agente, fuera del veredicto |
+| `dominance --trace F [--pair A~B …]` | bajo demanda: decide cada par de pruebas en disputa mutando solo las líneas que ejecutaron sus dos casos, con tope de mutantes y de tiempo (§10.2); nunca el paquete entero |
 | `version` | imprime `instrumentum X.Y.Z` |
 
 Códigos de salida: `0` éxito, `1` fallos encontrados (para `spec-sync`: nuevas versiones), `2` uso inválido (incluido un argumento que la orden no define), configuración inválida o entrada no legible.
@@ -84,7 +85,7 @@ Cada clave es opcional; los valores por defecto son la gramática estándar de l
   "sources": ["src/**/*.py"],
   "tests": ["tests/**/test_*.py"],
   "docs": ["*.md", "docs/**/*.md"],
-  "tool": {"path": "tools/instrumentum.pyz", "sha256_12": "0123456789ab", "version": "0.5.0"}
+  "tool": {"path": "tools/instrumentum.pyz", "sha256_12": "0123456789ab", "version": "0.6.0"}
 }
 ```
 
@@ -176,6 +177,7 @@ Resumen de [`AGENTS.md`](./AGENTS.md):
 - `[fn:053131]` commit-order.verify
 - `[fn:5405d1]` redundant-cases.verify
 - `[fn:6246c6]` footprints.verify
+- `[fn:253fed]` pair-dominance.compute
 
 ## Licencia
 

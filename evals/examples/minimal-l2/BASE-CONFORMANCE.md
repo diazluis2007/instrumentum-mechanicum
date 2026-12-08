@@ -1,8 +1,8 @@
-Mandatory-Base: v1.2.0 | Repo: https://github.com/diazluis2007/lex-mechanicum.git | Profile: Library / SDK / CLI | Modules: S | Level: L2 | SHA256: 7fcdadc64e24
+Mandatory-Base: v1.3.0 | Repo: https://github.com/diazluis2007/lex-mechanicum.git | Profile: Library / SDK / CLI | Modules: S | Level: L2 | SHA256: 5ea6ba01cd11
 
 > Binds `BASE-TECHNICAL-SPECIFICATION.md` (§16) to this repository's concrete commands, vocabularies, budgets and debt.
 
-- **Enforced spec version:** `v1.2.0` (`SHA256: 7fcdadc64e24`)
+- **Enforced spec version:** `v1.3.0` (`SHA256: 5ea6ba01cd11`)
 - **Upstream spec repo:** `https://github.com/diazluis2007/lex-mechanicum.git`
 - **Profile and modules:** `Library / SDK / CLI` · Modules: `S`
 - **Declared level (§0.8):** `L2` (only ratchets upward; lowering requires an ADR)
@@ -17,7 +17,7 @@ Mandatory-Base: v1.2.0 | Repo: https://github.com/diazluis2007/lex-mechanicum.gi
 - **Tag granularity (rule 2):** every top-level function of `src/**/*.py` whose name does not start with `_`; classes optional.
 - **Vocabulary (rule 1):** `parse`, `validate`, `compute`, `transform`, `format`, `create`, `read`, `list`, `search`, `update`, `delete`, `persist`, `emit`, `fetch`, `orchestrate`, `verify`. Extensions: `none`
 - **Test ceilings (§7):** 5 cases per requirement per layer · CCN ≤ 3 · 8 rows per table · 500 ms per unit test.
-- **Redundant tests (§7.1):** similarity 0.85 (`testing.redundancy`), identical footprints at L3. Mutation tool: `none`
+- **Redundant tests (§7.1):** similarity 0.85 (`testing.redundancy`), identical footprints at L3. Disputed pairs: `dominance` on demand, 30 mutants and 120 s per pair (§10.2)
 - **Brevity (§7.7):** comment 100 · block 3 lines · docstring 200 · commit subject 72 · body 400 · PR 1500 · report 800. Raised: `none`
 - **File categories (M13):** `tooling` (`tools/*`, `scripts/verify`) in `instrumentum.json`, plus the implicit ones
 - **Instruction sections (rule 25):** every section of `AGENTS.md`
@@ -62,3 +62,4 @@ Status is one of `meets`, `partial`, `pending`, `n/a`. Each row key appears exac
 |---|---|---|---|
 | `v1.1.0` | `2026-12-07` | `ADOPTED` | Initial adoption at level `L2`; gates of that level configured. |
 | `v1.2.0` | 2026-12-08 | `ADOPTED` | Brevity, process, loose files and redundant tests apply; verified with instrumentum v0.5.0. |
+| `v1.3.0` | 2026-12-08 | `ADOPTED` | Bounded mutation dominance (§10.2); verified with instrumentum v0.6.0. |

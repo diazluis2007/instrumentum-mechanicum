@@ -1,8 +1,8 @@
-Mandatory-Base: v1.2.0 | Repo: https://github.com/diazluis2007/lex-mechanicum.git | Profile: Library / SDK / CLI | Modules: S | Level: L3 | SHA256: 7fcdadc64e24
+Mandatory-Base: v1.3.0 | Repo: https://github.com/diazluis2007/lex-mechanicum.git | Profile: Library / SDK / CLI | Modules: S | Level: L3 | SHA256: 5ea6ba01cd11
 
 # AGENTS.md — minimal-l3
 
-> Line 1 declares the base (lex-mechanicum v1.2.0), the profile, the modules, the level and the sha256 of the copy in `docs/base-spec/`. `python3 tools/instrumentum.pyz check` compares that sha256 offline (rule 22). M1–M16 are binding. Concrete bindings: `BASE-CONFORMANCE.md`. Each instruction below names on its first line the summary that checks it (`gate: …`) or declares `gate: review-only` (rule 25, checked from L2).
+> Line 1 declares the base (lex-mechanicum v1.3.0), the profile, the modules, the level and the sha256 of the copy in `docs/base-spec/`. `python3 tools/instrumentum.pyz check` compares that sha256 offline (rule 22). M1–M16 are binding. Concrete bindings: `BASE-CONFORMANCE.md`. Each instruction below names on its first line the summary that checks it (`gate: …`) or declares `gate: review-only` (rule 25, checked from L2).
 
 ## Selective reading (§0.6)
 
@@ -19,6 +19,7 @@ Never load the whole specification. Always §0–§2, the active modules of §3 
 7. **Branches:** own branch from `main`; never push, merge into `main` or force push without the owner's authorization. `gate: review-only`
 8. **Brevity (§7.7):** comments ≤ 100 characters and ≤ 3 lines, docstrings ≤ 200, commit subjects ≤ 72 and bodies ≤ 400; the PR description ≤ 1500 and your final report ≤ 800 (`brevity --channel pr|report`). Longer detail goes to an ADR or a report, linked. `gate: brevity`
 9. **No loose files (M13):** every tracked file matches a category (`files.categories` of `instrumentum.json`, or the sources, tests, docs and documents); use the prescribed orders and scripts, never ad-hoc helpers. `gate: hygiene`
+10. **Redundant tests (§7.1, §10.2):** merge cases that run the same code with other data into one table case; to decide which case of a disputed pair goes, run `dominance --trace F --pair A~B` on that pair only, never mutation of the whole package unless the owner asks. `gate: testing`
 
 ## Commands (instrumentum)
 

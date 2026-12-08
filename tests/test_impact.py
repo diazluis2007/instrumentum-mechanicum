@@ -1,7 +1,6 @@
 """Acceptance tests of `graph impact`: dependents, digest and selected tests (09c928, f0eb04)."""
 import hashlib
 import json
-import re
 import tempfile
 import unittest
 from pathlib import Path

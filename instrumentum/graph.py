@@ -172,6 +172,16 @@ def _add_calls(repo: Path, bodies: list[tuple[str, Path, set[str]]], symbols: di
                 records.append(_edge(caller, "calls", callee))
 
 
+def _helper_lines(project: Project, rel: str, tagged: set[int]) -> dict[str, list[str]]:
+    """Lines of the untagged functions of a file, by name (first definition wins)."""
+    lines = project.text(rel).splitlines()
+    spans: dict[str, tuple[int, int]] = {}
+    for name, first, last, _top in project.units(rel):
+        if first not in tagged:
+            spans.setdefault(name, (first, last))
+    return {s: lines[a:b] for s, (a, b) in spans.items()}
+
+
 def _project_sources(project: Project, records: list[dict], tests: set[str]) -> None:
     """Capability nodes, their edges and the `calls` edges from the tags the model parsed."""
     repo = project.root
@@ -185,12 +195,8 @@ def _project_sources(project: Project, records: list[dict], tests: set[str]) -> 
         lines = project.text(rel).splitlines()
         python = path.suffix == ".py"
         file_tags = by_file.get(rel, [])
-        tagged = {t.start for t in file_tags}
-        spans: dict[str, tuple[int, int]] = {}
-        for name, first, last, _top in project.units(rel):
-            if first not in tagged:
-                spans.setdefault(name, (first, last))
-        helpers = {s: _code_only(lines[a:b], python) for s, (a, b) in spans.items()}
+        helper_lines = _helper_lines(project, rel, {t.start for t in file_tags})
+        helpers = {s: _code_only(x, python) for s, x in helper_lines.items()}
         for tag in file_tags:
             fid = f"fn:{tag.id}"
             records.append(_node(fid, "capability", tag.ov or tag.summary.split(":")[0], rel))
@@ -543,6 +549,19 @@ def compute_impact(nodes: dict[str, dict], edges: list[dict], ids: list[str]) ->
     return lines, hashlib.sha256(digest.encode("utf-8")).hexdigest()[:12]
 
 
+def _helpers_differ(old: Project, o, new: Project, n) -> bool:
+    """True when an untagged helper that the old unit names, transitively, changed or disappeared."""
+    def helpers(project: Project, tag) -> dict[str, list[str]]:
+        tagged = {t.start for t in project.tags() if t.file == tag.file}
+        return _helper_lines(project, tag.file, tagged)
+    before, after = helpers(old, o), helpers(new, n)
+    python = o.file.endswith(".py")
+    code = {k: _code_only(v, python) for k, v in before.items()}
+    body = _code_only(old.text(o.file).splitlines()[o.start : o.end], python)
+    used = _expand(body, code) & before.keys()
+    return any(h not in after or [x.rstrip() for x in before[h]] != [x.rstrip() for x in after[h]] for h in used)
+
+
 # [fn:6cbc24] changes.list: lists the capabilities whose unit changed and the contracts whose ref names a changed file
 #   type: domain · importance: high · effects: read · distinct_from: - · verification: tests/test_impact.py · requirement: 09c928
 def list_changes(before: Path, after: Path, changed_files: list[str]) -> list[str]:
@@ -550,16 +569,31 @@ def list_changes(before: Path, after: Path, changed_files: list[str]) -> list[st
     now = {}
     for tag in new.tags():
         now.setdefault(tag.id, tag)
-    ids = {f"fn:{t.id}" for t in old.tags() if t.id not in now or _unit_text(old, t) != _unit_text(new, now[t.id])}
+    ids = {f"fn:{t.id}" for t in old.tags() if t.id not in now or _unit_text(old, t) != _unit_text(new, now[t.id])
+           or _helpers_differ(old, t, new, now[t.id])}
     stored = read_stored(before / old.cfg["graph"]["stored"], [])
     ids |= {r["id"] for r in stored if r.get("type") == "contract" and r.get("k") == "node" and isinstance(r.get("id"), str)
             and any(_ref_hits(str(r.get("ref", "")), f) for f in changed_files)}
     return sorted(ids)
 
 
+# [fn:b0e6e8] tests.list: selects the tests to iterate on for the changed IDs: verifiers of them and their callers
+#   type: domain · importance: high · effects: none · distinct_from: - · verification: tests/test_impact.py · requirement: f0eb04
+def list_impact_tests(nodes: dict[str, dict], edges: list[dict], ids: list[str], all_tests: list[str]) -> list[str]:
+    if any(nodes.get(i, {}).get("type") == "contract" for i in ids):
+        return sorted(all_tests)
+    caps = {i for i in ids if i.startswith("fn:")}
+    reach = set(caps)
+    for _ in range(3):
+        reach |= {e["from"] for e in edges if e["rel"] == "calls" and e["to"] in reach}
+    targets = reach | {e["to"] for e in edges if e["rel"] == "implements" and e["from"] in reach}
+    found = {e["from"][5:] for e in edges if e["rel"] == "verifies" and e["to"] in targets and e["from"].startswith("test:")}
+    return sorted(found)
+
+
 # [fn:7de27b] change-impact.fetch: gets the changed IDs, their dependents and digest from the parent's graph, read from Git
 #   type: adapter · importance: high · effects: external · distinct_from: - · verification: tests/test_impact.py · requirement: 09c928
-def fetch_change_impact(repo: Path, rev: str | None) -> tuple[list[str], list[str], str]:
+def fetch_change_impact(repo: Path, rev: str | None, tests: bool = False) -> tuple[list[str], list[str], str]:
     if _git(repo, "rev-parse", "--git-dir")[0] != 0:
         raise Usage(f"{repo} is not a git repository")
     diff = ["diff", "--name-only", "--no-renames", "-z"]
@@ -600,7 +634,11 @@ def fetch_change_impact(repo: Path, rev: str | None) -> tuple[list[str], list[st
         _, _, stored, derived = _load(old, errors)
         if errors:
             raise Usage(f"graph of {before}: {errors[0]}")
-        lines, digest = compute_impact(*_merged(stored, derived), ids)
+        nodes, edges = _merged(stored, derived)
+        if tests:
+            every = Project(old, read_config(old)).test_files()
+            return ids, list_impact_tests(nodes, edges, ids, every), ""
+        lines, digest = compute_impact(nodes, edges, ids)
         return ids, lines, digest
 
 
@@ -635,7 +673,9 @@ def _parser() -> argparse.ArgumentParser:
     r.add_argument("--edge", nargs=3, default=[])
     sub.add_parser("derive").add_argument("--out", default="")
     sub.add_parser("check")
-    sub.add_parser("impact").add_argument("--commit", default=None)
+    imp = sub.add_parser("impact")
+    imp.add_argument("--commit", default=None)
+    imp.add_argument("--tests", action="store_true")
     sub.add_parser("summary")
     q = sub.add_parser("neighbors")
     q.add_argument("--id", required=True)
@@ -647,7 +687,10 @@ def _parser() -> argparse.ArgumentParser:
 
 def _run(a: argparse.Namespace, repo: Path) -> int:
     if a.cmd == "impact":
-        ids, lines, digest = fetch_change_impact(repo, a.commit)
+        ids, lines, digest = fetch_change_impact(repo, a.commit, a.tests)
+        if a.tests:
+            print("\n".join(lines) if lines else "", end="\n" if lines else "")
+            return 0
         print("\n".join([*lines, f"Impact: {digest}"]) if ids else "impact: no existing capability or contract changed")
         return 0
     errors: list[str] = []

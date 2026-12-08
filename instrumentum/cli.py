@@ -13,7 +13,7 @@ from instrumentum.gates.flows import check_callers, check_externals, check_flows
 from instrumentum.gates.hygiene import (check_changelog, check_clutter, check_conformance, check_documents, check_flags, check_loose,
                                         check_references, check_tool)
 from instrumentum.gates.oracles import check_oracles
-from instrumentum.gates.process import check_commit_order, check_instructions
+from instrumentum.gates.process import check_commit_order, check_impact, check_instructions
 from instrumentum.gates.redundancy import check_redundancy
 from instrumentum.gates.releases import check_releases
 from instrumentum.gates.spec import check_spec
@@ -61,7 +61,7 @@ def _gate_findings(project: Project, gate: str) -> list[Finding]:
     if gate == "brevity":
         return check_brevity(project)
     if gate == "process":
-        return check_instructions(project) + check_commit_order(project)
+        return check_instructions(project) + check_commit_order(project) + check_impact(project)
     if gate == "trace":
         return check_tags(project) + check_effects(project) + check_granularity(project) + check_bindings(project)
     callers = [] if project.level() == "L3" else check_callers(project)  # at L3 rule 13 is the union judged by `runtime`

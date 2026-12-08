@@ -63,7 +63,7 @@ DEFAULTS: dict = {
     "brevity": {"comment_line": 100, "comment_block": 3, "docstring": 200, "commit_subject": 72, "commit_body": 400,
                 "pr": 1500, "report": 800, "paths": None},
     "files": {"categories": {}},
-    "process": {"sections": None},
+    "process": {"sections": None, "impact_commits": 100},
     "dominance": {"mutants": 30, "timeout": 120, "call_s": 30, "seed": 20261207, "command": None},
 }
 

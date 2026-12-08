@@ -6,16 +6,19 @@ Subcommands, layers and failure lines: docs/ARCHITECTURE.md, «Command-line cont
 from __future__ import annotations
 
 import argparse
+import hashlib
+import io
 import json
 import os
 import re
 import subprocess
 import sys
+import tarfile
 import tempfile
 from collections import Counter, deque
 from pathlib import Path
 
-from instrumentum.config import read_graph_config
+from instrumentum.config import read_config, read_graph_config
 from instrumentum.model import Project
 
 STORED_TYPES = ("module", "external", "contract", "event")
@@ -466,6 +469,154 @@ def delete_record(path: Path, stored: list[dict], node: str, edge: list[str]) ->
     return []
 
 
+def _git(repo: Path, *args: str) -> tuple[int, bytes]:
+    """Runs git in `repo` without optional locks; returns (rc, stdout)."""
+    env = {**os.environ, "GIT_OPTIONAL_LOCKS": "0"}
+    try:
+        p = subprocess.run(["git", "-c", "safe.directory=*", "-c", "core.quotepath=off", *args], cwd=repo, env=env,
+                           capture_output=True, timeout=60, check=False)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        return 1, str(e).encode()
+    return p.returncode, p.stdout
+
+
+def _git_text(repo: Path, *args: str) -> tuple[int, str]:
+    rc, out = _git(repo, *args)
+    return rc, out.decode("utf-8", errors="replace")
+
+
+def _extract(repo: Path, rev: str | None, dest: Path) -> None:
+    """Writes the tree of `rev` (None: the index) into `dest`, never into the repository."""
+    dest.mkdir()
+    if rev is None:
+        rc, _ = _git(repo, "checkout-index", "-a", f"--prefix={dest}/")
+    else:
+        rc, data = _git(repo, "archive", "--format=tar", rev)
+        if rc == 0:
+            with tarfile.open(fileobj=io.BytesIO(data)) as tar:
+                tar.extractall(dest, **({"filter": "data"} if hasattr(tarfile, "data_filter") else {}))
+    if rc != 0:
+        raise Usage(f"cannot read the tree of {rev or 'the index'}")
+
+
+def _glob_re(pattern: str) -> re.Pattern[str]:
+    """Regex of a source glob (`**`, `*`, `?`); a class like `[ab]` is treated as matching anything."""
+    if "[" in pattern:
+        return re.compile(".*")
+    out, i = "", 0
+    while i < len(pattern):
+        if pattern.startswith("**/", i):
+            out, i = out + "(?:.*/)?", i + 3
+        elif pattern.startswith("**", i):
+            out, i = out + ".*", i + 2
+        elif pattern[i] in "*?":
+            out, i = out + ("[^/]*" if pattern[i] == "*" else "[^/]"), i + 1
+        else:
+            out, i = out + re.escape(pattern[i]), i + 1
+    return re.compile(out)
+
+
+def _ref_hits(ref: str, path: str) -> bool:
+    return any(path == r or (r.endswith("/") and path.startswith(r)) for r in (x.strip() for x in ref.split(",")) if r)
+
+
+def _unit_text(project: Project, tag) -> list[str]:
+    return [x.rstrip() for x in project.text(tag.file).splitlines()[tag.start - 1 : tag.end]]
+
+
+# [fn:6c6853] impact.compute: renders the dependents of the changed IDs and the 12-hex digest of their incoming edges
+#   type: domain · importance: high · effects: none · distinct_from: - · verification: tests/test_impact.py · requirement: 09c928
+def compute_impact(nodes: dict[str, dict], edges: list[dict], ids: list[str]) -> tuple[list[str], str]:
+    lines: list[str] = []
+    digest = ""
+    for id_ in sorted(ids):
+        n = nodes.get(id_, {"type": "?", "title": "?"})
+        incoming = sorted((e["rel"], e["from"]) for e in edges if e["to"] == id_)
+        lines.append(f"{id_} [{n['type']}] {n['title']}")
+        digest += f"{id_}\n"
+        for rel, src in incoming:
+            m = nodes.get(src, {"type": "?", "title": "?"})
+            lines.append(f"  ← {rel} {src} [{m['type']}] {m['title']}")
+            digest += f"{id_} <- {rel} {src}\n"
+        if not incoming:
+            lines.append("  (no incoming edges)")
+    return lines, hashlib.sha256(digest.encode("utf-8")).hexdigest()[:12]
+
+
+# [fn:6cbc24] changes.list: lists the capabilities whose unit changed and the contracts whose ref names a changed file
+#   type: domain · importance: high · effects: read · distinct_from: - · verification: tests/test_impact.py · requirement: 09c928
+def list_changes(before: Path, after: Path, changed_files: list[str]) -> list[str]:
+    old, new = Project(before, read_config(before)), Project(after, read_config(after))
+    now = {}
+    for tag in new.tags():
+        now.setdefault(tag.id, tag)
+    ids = {f"fn:{t.id}" for t in old.tags() if t.id not in now or _unit_text(old, t) != _unit_text(new, now[t.id])}
+    stored = read_stored(before / old.cfg["graph"]["stored"], [])
+    ids |= {r["id"] for r in stored if r.get("type") == "contract" and r.get("k") == "node" and isinstance(r.get("id"), str)
+            and any(_ref_hits(str(r.get("ref", "")), f) for f in changed_files)}
+    return sorted(ids)
+
+
+# [fn:7de27b] change-impact.fetch: gets the changed IDs, their dependents and digest from the parent's graph, read from Git
+#   type: adapter · importance: high · effects: external · distinct_from: - · verification: tests/test_impact.py · requirement: 09c928
+def fetch_change_impact(repo: Path, rev: str | None) -> tuple[list[str], list[str], str]:
+    if _git(repo, "rev-parse", "--git-dir")[0] != 0:
+        raise Usage(f"{repo} is not a git repository")
+    diff = ["diff", "--name-only", "--no-renames", "-z"]
+    if rev is None:
+        if _git(repo, "rev-parse", "--verify", "--quiet", "HEAD")[0] != 0:
+            return [], [], ""
+        before, staged = "HEAD", _git(repo, "diff", "--cached", "--quiet")[0] != 0
+        diff += ["--cached", "HEAD"] if staged else ["HEAD"]
+    else:
+        rc, full = _git_text(repo, "rev-parse", "--verify", "--quiet", f"{rev}^{{commit}}")
+        if rev.startswith("-") or rc != 0:
+            raise Usage(f"unknown revision {rev!r}")
+        before, full = f"{full.strip()}^", full.strip()
+        if _git(repo, "rev-parse", "--verify", "--quiet", before)[0] != 0:
+            return [], [], ""
+        diff += [before, full]
+    files = [f for f in _git_text(repo, *diff)[1].split("\0") if f]
+    with tempfile.TemporaryDirectory(prefix="instrumentum-impact-") as tmp:
+        cfg_dir = Path(tmp) / "cfg"
+        cfg_dir.mkdir()
+        if (c := _git_text(repo, "show", f"{before}:instrumentum.json"))[0] == 0:
+            (cfg_dir / "instrumentum.json").write_text(c[1], encoding="utf-8")
+        cfg = read_config(cfg_dir)
+        globs = [_glob_re(g) for g in cfg["sources"]]
+        refs = [str(r.get("ref", "")) for r in _stored_text(repo, before, cfg)
+                if r.get("k") == "node" and r.get("type") == "contract"]
+        if not any(any(g.fullmatch(f) for g in globs) or any(_ref_hits(r, f) for r in refs) for f in files):
+            return [], [], ""
+        old, new = Path(tmp) / "before", repo
+        _extract(repo, before, old)
+        if rev is not None or staged:
+            new = Path(tmp) / "after"
+            _extract(repo, full if rev is not None else None, new)
+        ids = list_changes(old, new, files)
+        if not ids:
+            return [], [], ""
+        errors: list[str] = []
+        _, _, stored, derived = _load(old, errors)
+        if errors:
+            raise Usage(f"graph of {before}: {errors[0]}")
+        lines, digest = compute_impact(*_merged(stored, derived), ids)
+        return ids, lines, digest
+
+
+def _stored_text(repo: Path, rev: str, cfg: dict) -> list[dict]:
+    rc, text = _git_text(repo, "show", f"{rev}:{cfg['graph']['stored']}")
+    recs = []
+    for line in text.splitlines() if rc == 0 else []:
+        try:
+            rec = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(rec, dict):
+            recs.append(rec)
+    return recs
+
+
 def _parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="instrumentum graph", description="project graph of lex-mechanicum (§4.4)")
     p.add_argument("--repo", default=".")
@@ -484,6 +635,7 @@ def _parser() -> argparse.ArgumentParser:
     r.add_argument("--edge", nargs=3, default=[])
     sub.add_parser("derive").add_argument("--out", default="")
     sub.add_parser("check")
+    sub.add_parser("impact").add_argument("--commit", default=None)
     sub.add_parser("summary")
     q = sub.add_parser("neighbors")
     q.add_argument("--id", required=True)
@@ -494,6 +646,10 @@ def _parser() -> argparse.ArgumentParser:
 
 
 def _run(a: argparse.Namespace, repo: Path) -> int:
+    if a.cmd == "impact":
+        ids, lines, digest = fetch_change_impact(repo, a.commit)
+        print("\n".join([*lines, f"Impact: {digest}"]) if ids else "impact: no existing capability or contract changed")
+        return 0
     errors: list[str] = []
     _, path, stored, derived = _load(repo, errors)
     if a.cmd == "fmt":

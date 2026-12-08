@@ -1,12 +1,14 @@
-"""Process evidence (§4.6, base v1.2.0): rule 25 (every instruction names its gate) and rule 26 (criterion before code)."""
+"""Process evidence (§4.6): rules 25 (instructions name their gate), 26 (criterion before code), 27 (impact trailer)."""
 
 from __future__ import annotations
 
 import re
 from collections.abc import Callable
 
+from instrumentum.config import ConfigError
 from instrumentum.gates.oracles import _git
 from instrumentum.gates.levels import expected_summaries
+from instrumentum.graph import Usage, fetch_change_impact
 from instrumentum.model import ID, Project, _split_fields
 from instrumentum.report import Finding
 
@@ -16,6 +18,7 @@ GATES = {"G-SPEC": ("spec",), "G-TEST": ("testing", "oracles", "tests"), "G-LINT
 _ITEM = re.compile(r"^(?:[-*]|\d+\.)\s+")
 _BINDING = re.compile(r"`gate:\s*([^`]+)`")
 _HEADING = re.compile(r"^#{1,6}\s+(.*?)\s*$")
+_IMPACT = re.compile(r"^Impact:\s*([0-9a-f]{12})\s*$", re.M)
 
 
 def _items(project: Project) -> list[tuple[int, str]]:
@@ -116,4 +119,35 @@ def check_commit_order(project: Project) -> list[Finding]:
         seen = "none" if j is None else "the same commit" if j == i else "a later commit"
         out.append(Finding("26", f"req {req}", f"a test citing it committed before {commit[:10]}", seen,
                            "commit the test that cites the requirement first, red, then the code"))
+    return out
+
+
+# [fn:acd201] impact.verify: a commit that edits an existing capability or contract carries the Impact digest of its parent's graph (rule 27)
+#   type: governance · importance: high · effects: external · distinct_from: 053131 · verification: tests/test_impact.py · requirement: 1c6b0d
+def check_impact(project: Project) -> list[Finding]:
+    if not project.base_at_least((1, 4, 0)) or project.level() not in ("L2", "L3") or not (project.root / ".git").exists():
+        return []
+    rc, base, _ = _git(project.root, "merge-base", project.cfg["oracles"]["main"], "HEAD")
+    if rc != 0:
+        return []  # reported by the oracles gate
+    commits = _git(project.root, "rev-list", "--reverse", "--topo-order", "--no-merges", f"{base.strip()}..HEAD")[1].split()
+    cap = project.cfg["process"]["impact_commits"]
+    if len(commits) > cap:
+        return [Finding("27", "branch", f"at most {cap} commits to check (process.impact_commits)", f"{len(commits)} commits",
+                        "squash the branch or raise process.impact_commits")]
+    out = []
+    for commit in commits:
+        short = commit[:10]
+        try:
+            ids, _, digest = fetch_change_impact(project.root, commit)
+        except (Usage, ConfigError) as e:
+            out.append(Finding("27", f"commit {short}", "an impact that can be computed", str(e)[:120], "fix the parent's graph or configuration"))
+            continue
+        if not ids:
+            continue
+        last = re.split(r"\n[ \t]*\n", _git(project.root, "log", "-1", "--format=%B", commit)[1].strip())[-1]
+        found = _IMPACT.findall(last)
+        if digest not in found:
+            out.append(Finding("27", f"commit {short}", f"a last-paragraph line `Impact: HEX` from `graph impact --commit {short}` for {', '.join(ids)}",
+                               f"Impact: {found[-1]}" if found else "none", f"run `graph impact --commit {short}`, review the dependents and add its `Impact:` line"))
     return out

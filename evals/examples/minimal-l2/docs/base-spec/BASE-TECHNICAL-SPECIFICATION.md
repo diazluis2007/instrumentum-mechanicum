@@ -257,7 +257,7 @@ AI agents notoriously game naive test metrics—generating thousands of slow, re
    - **Zero-Case Guard:** Any test file executing `0` assertions or `0` test cases fails immediately.
    - **Redundant-Case Guard:** Two test cases of the same layer citing the same requirement must not verify the same thing.
      - *Structural (from `L2`):* cases whose bodies, normalized as in Rule 5b (identifiers, literals, comments, and formatting stripped), reach similarity `≥ 0.85` fail; cases that differ only in literal values belong in one parameterized table (`≤ 8` rows).
-     - *Footprint (from `L3`):* cases with an identical per-case execution footprint (executed lines, or observed `[fn:ID]` units when only call traces are available, Rule 15) fail.
+     - *Footprint (from `L3`):* cases with an identical, non-empty per-case execution footprint (the set of executed source lines) fail; call-level footprints are too coarse, since every case of one entry point calls the same units.
      - Intentional pairs are listed by the Verifier with a distinct-partition rationale in `BASE-CONFORMANCE.md`; a listed pair that is no longer redundant fails. Which case of a pair is deleted is decided by mutation dominance (§10.2).
 2. **Equivalence Partitioning & Property-Based Testing (PBT):**
    - Never write separate unit tests for individual struct fields or trivial happy-path variations. Combine assertions for one behavior, and use **Property-Based Testing** (e.g., Hypothesis, fast-check, proptest) to verify invariants across hundreds of generated inputs inside **one concise test case**.

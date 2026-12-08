@@ -283,17 +283,27 @@ class RedundancyTest(Base):
     def test_identical_footprints_fail_at_l3(self):
         # req: 4e1734
         repo = self.repo("L3", {"tests/test_app.py": TWIN_TESTS}, git_repo=False)
-        same = self.trace([("AppTest.test_add", "src/app.py:add"), ("AppTest.test_add_again", "src/app.py:add")])
-        other = self.trace([("AppTest.test_add", "src/app.py:add"), ("AppTest.test_add_again", "src/app.py:report")], "o")
+        same = self.trace([("AppTest.test_add", ["src/app.py:8"]), ("AppTest.test_add_again", ["src/app.py:8"])])
+        other = self.trace([("AppTest.test_add", ["src/app.py:8"]), ("AppTest.test_add_again", ["src/app.py:8", "src/app.py:14"])], "o")
         _, _, err_same = run(["runtime", "--trace", str(same)], repo, main=main)
         _, _, err_other = run(["runtime", "--trace", str(other)], repo, main=main)
         self.assertEqual(len(with_rule(err_same, "§7.1", "test_add ~ tests/test_app.py:test_add_again")), 1, msg=err_same)
         self.assertEqual(with_rule(err_other, "§7.1"), [], msg=err_other)
 
+    def test_footprint_debt_holds_and_goes_stale(self):
+        # req: 4e1734
+        twins = [("AppTest.test_add", ["src/app.py:8"]), ("AppTest.test_add_again", ["src/app.py:8"])]
+        debt = conformance("L3", debt="redundant-footprint tests/test_app.py:test_add~tests/test_app.py:test_add_again")
+        repo = self.repo("L3", {"tests/test_app.py": TWIN_TESTS, "BASE-CONFORMANCE.md": debt}, git_repo=False)
+        _, _, held = run(["runtime", "--trace", str(self.trace(twins))], repo, main=main)
+        _, _, stale = run(["runtime", "--trace", str(self.trace(twins[:1], "o"))], repo, main=main)
+        self.assertEqual(with_rule(held, "§7.1"), [], msg=held)
+        self.assertEqual(len(with_rule(stale, "11", "redundant-footprint")), 1, msg=stale)
+
     def trace(self, cases, name="s"):
         path = self.tmp / f"{name}.jsonl"
-        path.write_text("".join(json.dumps({"caller": "test:tests/test_app.py", "callee": callee, "test": "tests/test_app.py",
-                                            "case": case}) + "\n" for case, callee in cases), encoding="utf-8")
+        path.write_text("".join(json.dumps({"lines": ran, "test": "tests/test_app.py", "case": case}) + "\n"
+                                for case, ran in cases), encoding="utf-8")
         return path
 
 

@@ -20,7 +20,7 @@ One section per element: **Current state** (read from the system) and at most th
 
 **Current state:** `check` runs the L1 gates (spec, testing with cases without assertions, oracles, hygiene with expired flags O6, releases) and the L2 gates (trace, flows) with the debt ratchet; `run-tests` judges JUnit XML; `evals`, `lint` (citation lines are not commented-out code), `secrets`, `verdict`, `catalog`, `id`, `clones` (L3, rules 5b–5c), `trace` and `runtime` (L3, rules 13–15) and `spec-sync [--check]` (never offering a withdrawn release); an argument an order does not define is a usage error. With base v1.2.0 or later: `brevity` and, from L2, `process` summaries, loose files and instruction references in `hygiene`, redundant cases in `testing` and `runtime`, and the `brevity --channel` order.
 **Latest changes:**
-- 2026-12-08 · added: the base v1.2.0 gates (ADR-12): `brevity.verify` (`e65ab2`, `317b2a`), `text-brevity.verify` (`f8ebb3`, flow `6601ab`, `37a45a`), `file-categories.verify` (`f3d4d6`, `cf3c56`), `references.verify` (`5bfb57`, `0bd87b`), `instructions.verify` and `review-only.list` (`b6bdf8`, `0dcd71`, `8204df`), `commit-order.verify` (`053131`, `ba66a1`), `redundant-cases.verify` (`5405d1`, `29572c`), `footprints.verify` (`6246c6`, `4e1734`), `summaries.list` (`1969b6`, `982ac5`).
+- 2026-12-08 · added: the base v1.2.0 gates (ADR-12): `brevity.verify` (`e65ab2`, `317b2a`), `text-brevity.verify` (`f8ebb3`, flow `6601ab`, `37a45a`), `file-categories.verify` (`f3d4d6`, `cf3c56`), `references.verify` (`5bfb57`, `0bd87b`), `instructions.verify` and `review-only.list` (`b6bdf8`, `0dcd71`, `8204df`), `commit-order.verify` (`053131`, `ba66a1`), `redundant-cases.verify` (`5405d1`, `29572c`), `footprints.verify` (`6246c6`, `4e1734`), `summaries.list` (`1969b6`, `982ac5`); `calls.fetch` (`13468e`) also records the source lines each test case ran (`d7f589`).
 - 2026-12-07 · added: the `trace` and `runtime` orders (`13468e`, `9a57ca`, flow `30a44a`): calls recorded per test case by a profiler (subprocesses included), rule 13 with observed callers, rule 14 boundary-only mocks, rule 15 span audit (`d7f589`, `0f8b85`, ADR-11); at L3 `check` leaves rule 13 callers to `runtime`.
 - 2026-12-07 · added: the `clones` order (`2916ad`, `7ff8e9`, flow `eab918`): structural clones of Python and shell units and behavioural clones of pure annotated Python functions, with the verifier's allow list (`d2a46b`, `d33e7f`, ADR-10).
 
@@ -28,9 +28,9 @@ One section per element: **Current state** (read from the system) and at most th
 
 **Current state:** `scripts/build` makes a byte-reproducible `instrumentum.pyz`; `scripts/verify` runs every gate offline in rootless containers, verifies the example repository end to end with the real images and ends in `VERIFIED (Ln)` or `UNVERIFIED (Ln)`; `templates/` holds what an adopting project copies.
 **Latest changes:**
+- 2026-12-08 · changed: templates and both examples adopt base v1.2.0: gate bindings in `templates/AGENTS.md`, brevity and loose-file instructions, `## Allowed redundant tests (§7.1)` and the new bindings in `templates/BASE-CONFORMANCE.md`, file categories in the examples.
 - 2026-12-07 · added: at L3 the template runs the tests again under `trace` and then `runtime`; `scripts/verify` runs both, and `example.verify` (`b76f7e`) verifies `evals/examples/minimal-l2` and the new `minimal-l3` (`33a316`).
 - 2026-12-07 · added: `scripts/verify` runs `clones` (summary required); the template runs it at L3; `templates/BASE-CONFORMANCE.md` gains `## Allowed clones (rule 5)`.
-- 2026-12-07 · added: `templates/hooks/pre-commit` with `staged-secrets.verify` (`027adb`, `b45324`); `scripts/verify` and its template show the `[SKIP]` lines (`bc3870`).
 
 ### Tests and evaluations (tests/, evals/)
 
@@ -41,10 +41,10 @@ One section per element: **Current state** (read from the system) and at most th
 
 ### Documentation (README.md, README.es.md, AGENTS.md, BASE-CONFORMANCE.md, docs/, releases-manifest.json, LICENSE)
 
-**Current state:** adoption of lex-mechanicum v1.1.0 at L3; contract and configuration schema in `docs/ARCHITECTURE.md`; requirements and ADR-1 to ADR-11; generic migration guide from per-project governance; MIT license.
+**Current state:** adoption of lex-mechanicum v1.2.0 at L3; contract and configuration schema in `docs/ARCHITECTURE.md`; requirements and ADR-1 to ADR-12; generic migration guide from per-project governance; MIT license.
 **Latest changes:**
+- 2026-12-08 · changed: release v0.5.0 (ADR-12); this repository adopts base v1.2.0: gate bindings and brevity and loose-file instructions in `AGENTS.md`, `docs/audits/`, file categories, 8 redundant test pairs as debt, 21 brevity findings fixed.
 - 2026-12-07 · changed: release v0.4.0; this repository declares L3 (ADR-11, ADR-6 superseded) and its spans were corrected from the observed calls (`af28e7`, `e9ed6c`, `c6b8b1`); the allowed clone is gone (the scripts no longer match).
 - 2026-12-07 · changed: release v0.3.0 (ADR-10); M2 meets; one allowed clone (`scripts/verify` and its template); overviews, adoption guide and migration guide document `clones`.
-- 2026-12-07 · changed: release v0.1.3; `v0.1.1`, published by mistake on the commit of 0.1.0, is withdrawn in `releases-manifest.json`; the publishing steps tag the merged commit of `main`.
 
 Retired elements: none.

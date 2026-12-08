@@ -1,8 +1,8 @@
-Mandatory-Base: v1.2.0 | Repo: https://github.com/diazluis2007/lex-mechanicum.git | Profile: Library / SDK / CLI | Modules: S | Level: L2 | SHA256: 2d604df0f22f
+Mandatory-Base: v1.2.0 | Repo: https://github.com/diazluis2007/lex-mechanicum.git | Profile: Library / SDK / CLI | Modules: S | Level: L2 | SHA256: 7fcdadc64e24
 
 > Binds `BASE-TECHNICAL-SPECIFICATION.md` (§16) to this repository's concrete commands, vocabularies, budgets and debt.
 
-- **Enforced spec version:** `v1.2.0` (`SHA256: 2d604df0f22f`)
+- **Enforced spec version:** `v1.2.0` (`SHA256: 7fcdadc64e24`)
 - **Upstream spec repo:** `https://github.com/diazluis2007/lex-mechanicum.git`
 - **Profile and modules:** `Library / SDK / CLI` · Modules: `S`
 - **Declared level (§0.8):** `L2` (only ratchets upward; lowering requires an ADR)

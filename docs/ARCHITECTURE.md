@@ -60,7 +60,7 @@ Failure line (stderr): `[FAIL] [rule R] OBJECT: expected E; observed O; action: 
 | `id` | a new random 6-hex ID not present in the repository |
 | `spec-sync [--check]` | with network: newer releases of the base and of instrumentum; rc 1 new, 0 up to date, 2 unreadable; `--check` (the base's name, rule 23) changes nothing; a withdrawn release is reported as ignored |
 | `clones` | L3 clone gates (ADR-10): structural clones of Python and shell units (rule 5b) and behavioural clones of pure annotated Python functions run on seeded inputs (rule 5c), minus the verifier's `## Allowed clones (rule 5)` and `clone A~B` debt; prints `clones: N pure functions not probed (no annotations)` when N > 0; summary `clones`. It imports the probed modules in a subprocess: run it offline in the verification container |
-| `trace --out F -- CMD…` | L3 (ADR-11): runs CMD with a temporary `sitecustomize` that installs a profiler in every Python process of the run; appends to F one JSON line `{"caller", "callee", "test", "case"}` per distinct call into a function of the Python `sources`; returns CMD's exit code |
+| `trace --out F -- CMD…` | L3 (ADR-11): runs CMD with a temporary `sitecustomize` that installs a profiler in every Python process of the run; appends to F one JSON line `{"caller", "callee", "test", "case"}` per distinct call into a function of the Python `sources`, and one line `{"lines": ["FILE:N", …], "test", "case"}` per test case and process with the source lines it ran (§7.1 footprints); returns CMD's exit code |
 | `runtime --trace F` | L3: rule 13 (static callers plus observed production callers), rule 14 (`patch`, `patch.object`, `patch.dict` of a project module in a flow's test file), rule 15 (each unconditional declared span observed in the flow's test file; in the test cases that observed all its unconditional spans, no undeclared call from the flow to a capability with effects write, external or irreversible); summary `runtime` |
 | `brevity --channel pr\|report` | a PR description or an agent's final report on stdin, bounded by `brevity.pr` or `brevity.report` outside fenced code blocks (§7.7, ADR-12); summary `brevity-pr` or `brevity-report`; not part of the verdict: CI or the agent harness runs it before publishing |
 | `version` | prints `instrumentum X.Y.Z` |
@@ -218,7 +218,8 @@ Canonical kinds and keys:
 | `brevity` | file | `=N` | brevity |
 | `loose` | tracked file | — | hygiene (M13) |
 | `reference` | `DOC:TARGET` | — | hygiene (M12) |
-| `redundant` | `FILE:CASE~FILE:CASE` (sorted) | — | testing and runtime (§7.1) |
+| `redundant` | `FILE:CASE~FILE:CASE` (sorted) | — | testing (§7.1, structure) |
+| `redundant-footprint` | `FILE:CASE~FILE:CASE` (sorted) | — | runtime (§7.1, footprint) |
 
 In `section` format, an ENTRY is either `[rule N] object` (kind `failure`) or `KIND KEY[=N]`. Plain kinds hide the matching finding; an entry that matches no finding fails (`[rule 11] ENTRY: expected a current violation…`). Counted kinds are a ratchet: an observation above the ceiling without an entry fails with the gate's rule; with an entry, more than N fails with the gate's rule, and anything other than exactly N — or an observation within the ceiling — fails with rule 11 (the debt only goes down).
 

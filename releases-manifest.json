@@ -1,7 +1,16 @@
 {
   "schema_version": "1.0",
-  "latest_version": "0.4.0",
+  "latest_version": "0.5.0",
   "releases": [
+    {
+      "version": "0.5.0",
+      "tag": "v0.5.0",
+      "released_at": "2026-12-08",
+      "breaking": false,
+      "sha256_12": "88922ec0662a",
+      "summary": "Base v1.2.0 gates (ADR-12), active only when line 1 declares Mandatory-Base v1.2.0 or later: `brevity` summary (comments, docstrings, branch commit messages, \u00a77.7) and the `brevity --channel pr|report` order; `process` summary from L2 (rule 25: every AGENTS.md instruction names its gate or is review-only; rule 26: the citing test is committed before the code); loose files (M13) and instruction references (M12) in `hygiene`; redundant test cases by structure in `testing` (L2) and by executed-line footprint in `runtime` (L3), whose `trace` now also records the lines each case ran.",
+      "migration_notes": "Replace tools/instrumentum.pyz and its sha256_12/version. Base v1.1.0 projects: nothing changes. To adopt base v1.2.0: copy the new spec and templates, add `gate:` bindings to AGENTS.md, declare `files.categories`, and list pre-existing brevity, loose-file and redundant-test findings as debt (rule 11)."
+    },
     {
       "version": "0.4.0",
       "tag": "v0.4.0",

@@ -1,8 +1,8 @@
-Mandatory-Base: v1.2.0 | Repo: https://github.com/diazluis2007/lex-mechanicum.git | Profile: Library / SDK / CLI | Modules: S | Level: L3 | SHA256: 2d604df0f22f
+Mandatory-Base: v1.2.0 | Repo: https://github.com/diazluis2007/lex-mechanicum.git | Profile: Library / SDK / CLI | Modules: S | Level: L3 | SHA256: 7fcdadc64e24
 
 # Base conformance (`BASE-CONFORMANCE.md`)
 
-- **Enforced version:** lex-mechanicum `v1.2.0` (SHA256 `2d604df0f22f`), identical copy of the annotated tag `v1.2.0` in `docs/base-spec/BASE-TECHNICAL-SPECIFICATION.md`.
+- **Enforced version:** lex-mechanicum `v1.2.0` (SHA256 `7fcdadc64e24`), identical copy of the annotated tag `v1.2.0` in `docs/base-spec/BASE-TECHNICAL-SPECIFICATION.md`.
 - **Base repository:** `https://github.com/diazluis2007/lex-mechanicum.git`
 - **Profile and modules:** Library / SDK / CLI · S.
 - **Declared level (§0.8):** L3 (ADR-11; it only goes up, lowering it requires an ADR).
@@ -22,7 +22,7 @@ Mandatory-Base: v1.2.0 | Repo: https://github.com/diazluis2007/lex-mechanicum.gi
 - **Secrets:** gitleaks `8.21.2` (`ghcr.io/gitleaks/gitleaks@sha256:0e99e8821643ea5b235718642b93bb32486af9c8162c8b8731f7cbdc951a7f46`) with `--redact`.
 - **Verification images:** `localhost/instrumentum-verify:1` from `tools/Containerfile.verify` (`python:3.11-slim` by digest and `git=1:2.39.5-0+deb12u3`), and `localhost/minimal-l2-verify:1` from the example's own `tools/Containerfile.verify` (the copy of the template).
 - **Hermetic container (M8):** `podman run --rm --userns=keep-id --cap-drop=ALL --security-opt=no-new-privileges --read-only --tmpfs /tmp --network none -v "$PWD:/w:ro"`.
-- **Redundant tests (§7.1):** `testing.redundancy` 0.85 (structure, `5405d1`) and identical footprints at L3 (`6246c6`); no mutation tool bound (§10.2: the verifier decides which case of a pair goes).
+- **Redundant tests (§7.1):** `testing.redundancy` 0.85 (structure, `5405d1`) and identical executed-line footprints at L3 (`6246c6`); no mutation tool bound (§10.2: the verifier decides which case of a pair goes).
 - **Brevity (§7.7):** defaults of `brevity` in `instrumentum.json` (comment 100, block 3 lines, docstring 200, subject 72, body 400, PR 1500, report 800); none raised.
 - **File categories (M13):** `files.categories` of `instrumentum.json` (tooling, templates, test support, examples, audits) plus the implicit ones.
 - **Instruction sections (rule 25):** every section of `AGENTS.md`.
@@ -76,6 +76,19 @@ Mandatory-Base: v1.2.0 | Repo: https://github.com/diazluis2007/lex-mechanicum.gi
 - `redundant tests/test_git_gates.py:test_unreadable_manifest_fails~tests/test_git_gates.py:test_wrong_sha_in_manifest_fails`: same structure, different literals; merge into one table case or allow the pair (verifier)
 - `redundant tests/test_tools.py:test_shellcheck_finding_fails~tests/test_tools.py:test_unreadable_line_fails`: same structure, different literals; merge into one table case or allow the pair (verifier)
 - `redundant tests/test_verify.py:test_template_script_with_images_missing~tests/test_verify.py:test_verify_script_with_images_missing`: same structure, different literals; merge into one table case or allow the pair (verifier)
+- `redundant-footprint tests/test_evals_sync.py:test_logged_release_is_up_to_date~tests/test_evals_sync.py:test_tag_outside_manifest_is_ignored`: same executed lines, different assertions; merge into one case or allow the pair (verifier)
+- `redundant-footprint tests/test_flows.py:test_capability_outside_every_flow_fails_rule_13~tests/test_flows.py:test_span_to_unknown_capability_fails_rule_12`: same executed lines, different assertions; merge into one case or allow the pair (verifier)
+- `redundant-footprint tests/test_flows.py:test_reference_in_a_comment_does_not_count~tests/test_flows.py:test_unreferenced_private_helper_fails_rule_13`: same executed lines, different assertions; merge into one case or allow the pair (verifier)
+- `redundant-footprint tests/test_flows.py:test_reference_in_a_comment_does_not_count~tests/test_flows.py:test_self_reference_only_fails_rule_13`: same executed lines, different assertions; merge into one case or allow the pair (verifier)
+- `redundant-footprint tests/test_flows.py:test_self_reference_only_fails_rule_13~tests/test_flows.py:test_unreferenced_private_helper_fails_rule_13`: same executed lines, different assertions; merge into one case or allow the pair (verifier)
+- `redundant-footprint tests/test_tools.py:test_all_green_l2_verified~tests/test_tools.py:test_l1_verified`: same executed lines, different assertions; merge into one case or allow the pair (verifier)
+- `redundant-footprint tests/test_tools.py:test_catalog_order_follows_id_not_file_order~tests/test_tools.py:test_deterministic_and_writes_nothing`: same executed lines, different assertions; merge into one case or allow the pair (verifier)
+- `redundant-footprint tests/test_tools.py:test_catalog_order_follows_id_not_file_order~tests/test_tools.py:test_planned_in_separate_section`: same executed lines, different assertions; merge into one case or allow the pair (verifier)
+- `redundant-footprint tests/test_tools.py:test_catalog_order_follows_id_not_file_order~tests/test_tools.py:test_sorted_catalog_and_matrix`: same executed lines, different assertions; merge into one case or allow the pair (verifier)
+- `redundant-footprint tests/test_tools.py:test_deterministic_and_writes_nothing~tests/test_tools.py:test_planned_in_separate_section`: same executed lines, different assertions; merge into one case or allow the pair (verifier)
+- `redundant-footprint tests/test_tools.py:test_deterministic_and_writes_nothing~tests/test_tools.py:test_sorted_catalog_and_matrix`: same executed lines, different assertions; merge into one case or allow the pair (verifier)
+- `redundant-footprint tests/test_tools.py:test_header_without_level_is_l3~tests/test_tools.py:test_l3_without_l3_gates_is_unverified`: same executed lines, different assertions; merge into one case or allow the pair (verifier)
+- `redundant-footprint tests/test_tools.py:test_planned_in_separate_section~tests/test_tools.py:test_sorted_catalog_and_matrix`: same executed lines, different assertions; merge into one case or allow the pair (verifier)
 
 ## Allowed clones (rule 5)
 
@@ -86,7 +99,7 @@ None.
 | Version | Date | Decision | Reasoning |
 |---|---|---|---|
 | `v1.1.0` | 2026-12-07 | `ADOPTED` | Initial adoption at L2; the text is identical to the annotated tag and its sha256 is in its manifest. |
-| `v1.2.0` | 2026-12-08 | `ADOPTED` | G1 applies (core, §7). G2: closes skipped process, loose files, verbose prose and redundant tests. G3: `scripts/verify` VERIFIED (L3) with 21 findings fixed and 8 redundant pairs ratcheted as debt. G4: adopted with instrumentum v0.5.0. |
+| `v1.2.0` | 2026-12-08 | `ADOPTED` | G1 applies (core, §7). G2: closes skipped process, loose files, verbose prose and redundant tests. G3: `scripts/verify` VERIFIED (L3) with 21 findings fixed; 8 structural and 13 footprint redundant pairs ratcheted as debt. G4: adopted with instrumentum v0.5.0. |
 
 ## Not verified yet
 

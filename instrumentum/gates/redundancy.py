@@ -70,7 +70,7 @@ def _allowed(project: Project) -> set[tuple[str, str]]:
     return out  # type: ignore[return-value]
 
 
-def _findings(project: Project, redundant: dict[tuple[str, str], str], stale: bool) -> list[Finding]:
+def _findings(project: Project, redundant: dict[tuple[str, str], str], stale: bool, kind: str = "redundant") -> list[Finding]:
     """Redundant pairs the verifier did not allow and, with `stale`, allowed pairs that are no longer redundant."""
     allowed = _allowed(project)
     out = []
@@ -78,7 +78,7 @@ def _findings(project: Project, redundant: dict[tuple[str, str], str], stale: bo
         if (a, b) not in allowed:
             out.append(Finding("§7.1", f"{a} ~ {b}", "test cases that verify different things", observed,
                                "merge them into one table case, delete one, or have the verifier allow the pair",
-                               kind="redundant", key=f"{a}~{b}"))
+                               kind=kind, key=f"{a}~{b}"))
     for a, b in sorted(allowed - set(redundant) if stale else ()):
         out.append(Finding("§7.1", f"{a}, {b}", "a redundant pair for an allowed entry", "no longer redundant",
                            "remove the entry from the allowed redundant tests"))
@@ -101,13 +101,14 @@ def check_redundancy(project: Project) -> list[Finding]:
     return _findings(project, redundant, stale=True)
 
 
-# [fn:6246c6] footprints.verify: test cases of one requirement and layer that observed the same callees are redundant (§7.1, L3)
+# [fn:6246c6] footprints.verify: test cases of one requirement and layer that ran the same source lines are redundant (§7.1, L3)
 #   type: governance · importance: high · effects: read · distinct_from: 5405d1 · verification: tests/test_base120.py · requirement: 4e1734
-def check_footprints(project: Project, edges: list[tuple[str, str, str, str]]) -> list[Finding]:
-    seen: dict[str, set[str]] = {}
-    for _caller, callee, test, case in edges:
-        if test and case:
-            seen.setdefault(f"{test}:{case.split('.')[-1]}", set()).add(callee)
-    redundant = {(a, b): f"the same footprint of {len(seen[a])} units"
+def check_footprints(project: Project, seen: dict[str, set[str]]) -> list[Finding]:
+    """`seen`: executed source lines per `TESTFILE:CASE`, as `trace` recorded them; owns its debt kind (rule 11)."""
+    redundant = {(a, b): f"the same footprint of {len(seen[a])} source lines"
                  for a, b in _pairs(_groups(project)) if seen.get(a) and seen.get(a) == seen.get(b)}
-    return _findings(project, redundant, stale=False)
+    found = _findings(project, redundant, stale=False, kind="redundant-footprint")
+    held = {e.key for e in project.debt() if e.kind == "redundant-footprint"}
+    stale = [Finding("11", f"redundant-footprint {k}", "a current violation for a debt item", "none (fixed or gone)",
+                     "remove it from the debt list") for k in sorted(held - {f.key for f in found})]
+    return [f for f in found if f.key not in held] + stale

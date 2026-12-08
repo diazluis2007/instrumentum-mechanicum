@@ -16,15 +16,15 @@ from instrumentum.gates.redundancy import check_footprints
 from instrumentum.model import Project
 from instrumentum.report import Finding, emit_summary
 
-# `sitecustomize` of every Python process under `trace`: a profiler that keeps the distinct
-# (caller, callee, test file) calls into the project's Python functions and appends them at exit.
+# `sitecustomize` of every Python process under `trace`: keeps the distinct calls into the project's
+# Python functions and the source lines each test case ran, and appends them at exit.
 _SITECUSTOMIZE = r'''
 import atexit, json, os, subprocess, sys, threading
 _cfg = json.loads(os.environ["INSTRUMENTUM_TRACE"])
 _src = {os.path.join(_cfg["root"], f): f for f in _cfg["sources"]}
 _tests = {os.path.join(_cfg["root"], f): f for f in _cfg["tests"]}
 _inherited = tuple(os.environ.get("INSTRUMENTUM_TRACE_FROM", "\t").split("\t", 1))
-_seen, _kind = set(), {}
+_seen, _kind, _lines = set(), {}, {}
 def _where(filename):
     if filename not in _kind:
         path = os.path.abspath(filename)
@@ -41,13 +41,20 @@ def _origin(f):
             test, case = w[1], f.f_code.co_qualname
         f = f.f_back
     return (caller, test, case) if test else (caller, *_inherited)
-def _profile(frame, event, _arg):
+def _trace(frame, event, _arg):
     if event != "call":
-        return
+        return None
     here = _where(frame.f_code.co_filename)
-    if here and here[0] == "src":
-        caller, test, case = _origin(frame.f_back)
-        _seen.add((caller, here[1] + ":" + frame.f_code.co_qualname, test, case))
+    if not here or here[0] != "src":
+        return None
+    caller, test, case = _origin(frame.f_back)
+    _seen.add((caller, here[1] + ":" + frame.f_code.co_qualname, test, case))
+    ran, name = _lines.setdefault((test, case), set()), here[1]
+    def _line(f, ev, _a):
+        if ev == "line":
+            ran.add(name + ":" + str(f.f_lineno))
+        return _line
+    return _line
 _popen_init = subprocess.Popen.__init__
 def _popen(self, *args, **kwargs):
     _, test, case = _origin(sys._getframe(1))
@@ -55,13 +62,14 @@ def _popen(self, *args, **kwargs):
     _popen_init(self, *args, **kwargs)
 subprocess.Popen.__init__ = _popen
 def _flush():
-    sys.setprofile(None)
+    sys.settrace(None)
     lines = "".join(json.dumps({"caller": c, "callee": e, "test": t, "case": k}) + "\n" for c, e, t, k in sorted(_seen))
+    lines += "".join(json.dumps({"lines": sorted(v), "test": t, "case": k}) + "\n" for (t, k), v in sorted(_lines.items()) if t)
     with open(_cfg["out"], "a", encoding="utf-8") as fh:
         fh.write(lines)
 atexit.register(_flush)
-threading.setprofile(_profile)
-sys.setprofile(_profile)
+threading.settrace(_trace)
+sys.settrace(_trace)
 '''
 _DETOUR = ("write", "external", "irreversible")
 _EDGE = re.compile(r"([0-9a-f]{6})\s*(->\??|→)\s*(?=([0-9a-f]{6}))")
@@ -69,7 +77,7 @@ _PATCHES = {"patch", "patch.object", "patch.dict", "mock.patch", "mock.patch.obj
             "unittest.mock.patch", "unittest.mock.patch.object", "unittest.mock.patch.dict"}
 
 
-# [fn:13468e] calls.fetch: runs a command with a profiler that records the calls into the project's Python functions
+# [fn:13468e] calls.fetch: runs a command with a tracer that records the calls into the project's Python functions and the lines each test case ran
 #   type: public_surface · importance: high · effects: external · distinct_from: - · verification: tests/test_runtime.py · requirement: d7f589
 def trace_command(project: Project, out: str, command: list[str]) -> int:
     python = [rel for rel in project.sources() if project.language(rel) == "python"]
@@ -88,12 +96,17 @@ def trace_command(project: Project, out: str, command: list[str]) -> int:
 Edge = tuple[str, str, str, str]  # caller, callee, test file, test case
 
 
-def _read_trace(path: str) -> list[Edge]:
-    out = []
+def _read_trace(path: str) -> tuple[list[Edge], dict[str, set[str]]]:
+    """Call edges, and the executed source lines per `TESTFILE:CASE` (case: last part of the qualified name)."""
+    edges, ran = [], {}
     for line in Path(path).read_text(encoding="utf-8").splitlines():
         rec = json.loads(line)
-        out.append((str(rec.get("caller", "")), str(rec["callee"]), str(rec.get("test", "")), str(rec.get("case", ""))))
-    return out
+        if "lines" in rec:
+            key = f"{rec['test']}:{str(rec['case']).split('.')[-1]}"
+            ran.setdefault(key, set()).update(str(x) for x in rec["lines"])
+            continue
+        edges.append((str(rec.get("caller", "")), str(rec["callee"]), str(rec.get("test", "")), str(rec.get("case", ""))))
+    return edges, ran
 
 
 def _unit(qualified: str) -> str:
@@ -227,12 +240,11 @@ def _mocks(project: Project) -> list[Finding]:
 #   type: governance · importance: high · effects: read · distinct_from: 5e0a77 · verification: tests/test_runtime.py · requirement: d7f589,0f8b85
 def verify_runtime(project: Project, trace: str) -> int:
     try:
-        edges = _read_trace(trace)
+        edges, ran = _read_trace(trace)
     except (OSError, ValueError, KeyError, TypeError) as e:
         return emit_summary("runtime", [Finding("15", trace, "a readable trace from `instrumentum trace`", type(e).__name__,
                                                 "run the tests under trace first")], ok=0)
     findings = _callers(project, edges) + _mocks(project) + _span_audit(project, edges)
     if project.v120():
-        held = {e.key for e in project.debt() if e.kind == "redundant"}
-        findings += [f for f in check_footprints(project, edges) if f.key not in held]
+        findings += check_footprints(project, ran)
     return emit_summary("runtime", findings, ok=len(project.flows()) + 1 if not findings else 0)

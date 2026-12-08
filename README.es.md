@@ -4,7 +4,7 @@
 
 ## Propósito
 
-`instrumentum` es el conjunto de herramientas único de [lex-mechanicum](https://github.com/diazluis2007/lex-mechanicum). Un solo artefacto (`instrumentum.pyz`), un archivo de configuración (`instrumentum.json`) y los archivos de `templates/` dan a cualquier proyecto las compuertas de los niveles **L1**, **L2** y, para Python, **L3** (clones desde v0.3.0, auditoría en ejecución desde v0.4.0) sin escribir código de gobernanza: ningún proyecto necesita scripts propios de trazabilidad, grafo, presupuesto de pruebas ni veredicto.
+`instrumentum` es el conjunto de herramientas único de [lex-mechanicum](https://github.com/diazluis2007/lex-mechanicum). Un solo artefacto (`instrumentum.pyz`), un archivo de configuración (`instrumentum.json`) y los archivos de `templates/` dan a cualquier proyecto las compuertas de los niveles **L1**, **L2** y, para Python, **L3** (clones desde v0.3.0, auditoría en ejecución desde v0.4.0), y las compuertas de la base v1.2.0 desde v0.5.0 sin escribir código de gobernanza: ningún proyecto necesita scripts propios de trazabilidad, grafo, presupuesto de pruebas ni veredicto.
 
 Python >= 3.11, solo biblioteca estándar. Las herramientas de terceros (ruff, shellcheck, gitleaks, …) nunca son instaladas ni ejecutadas por instrumentum: `scripts/verify` las ejecuta en contenedores con versión fijada y envía su salida a él.
 
@@ -84,7 +84,7 @@ Cada clave es opcional; los valores por defecto son la gramática estándar de l
   "sources": ["src/**/*.py"],
   "tests": ["tests/**/test_*.py"],
   "docs": ["*.md", "docs/**/*.md"],
-  "tool": {"path": "tools/instrumentum.pyz", "sha256_12": "0123456789ab", "version": "0.4.0"}
+  "tool": {"path": "tools/instrumentum.pyz", "sha256_12": "0123456789ab", "version": "0.5.0"}
 }
 ```
 

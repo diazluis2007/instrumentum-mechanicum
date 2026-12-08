@@ -77,6 +77,7 @@ class TraceTest(RuntimeCase):
         self.assertIn(FLOW_EDGE, lines)
         self.assertIn(edge("test:tests/test_app.py", "src/app.py:report"), lines)
         self.assertIn(edge("src/app.py:report", "src/app.py:add", "SubTest.test_sub", "tests/test_sub.py"), lines)
+        self.assertIn({"lines": ["src/app.py:13", "src/app.py:7"], "test": "tests/test_app.py", "case": CASE}, lines)
 
 
 class RuntimeCallersTest(RuntimeCase):

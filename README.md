@@ -4,7 +4,7 @@
 
 ## Purpose
 
-`instrumentum` is the single toolset of [lex-mechanicum](https://github.com/diazluis2007/lex-mechanicum). One artifact (`instrumentum.pyz`), one configuration file (`instrumentum.json`) and the files of `templates/` give any project the gates of levels **L1**, **L2** and, for Python, **L3** (clones since v0.3.0, runtime audit since v0.4.0) without writing governance code: no project needs its own scripts for traceability, graph, test budgets or verdict.
+`instrumentum` is the single toolset of [lex-mechanicum](https://github.com/diazluis2007/lex-mechanicum). One artifact (`instrumentum.pyz`), one configuration file (`instrumentum.json`) and the files of `templates/` give any project the gates of levels **L1**, **L2** and, for Python, **L3** (clones since v0.3.0, runtime audit since v0.4.0), and the gates of base v1.2.0 since v0.5.0 without writing governance code: no project needs its own scripts for traceability, graph, test budgets or verdict.
 
 Python >= 3.11, standard library only. Third-party tools (ruff, shellcheck, gitleaks, …) are never installed or run by instrumentum: `scripts/verify` runs them in pinned containers and pipes their output to it.
 
@@ -84,7 +84,7 @@ Every key is optional; defaults are the standard grammar of the base. A typo is 
   "sources": ["src/**/*.py"],
   "tests": ["tests/**/test_*.py"],
   "docs": ["*.md", "docs/**/*.md"],
-  "tool": {"path": "tools/instrumentum.pyz", "sha256_12": "0123456789ab", "version": "0.4.0"}
+  "tool": {"path": "tools/instrumentum.pyz", "sha256_12": "0123456789ab", "version": "0.5.0"}
 }
 ```
 

@@ -591,6 +591,13 @@ def list_impact_tests(nodes: dict[str, dict], edges: list[dict], ids: list[str],
     return sorted(found)
 
 
+def _file_level_ids(old: Project, nodes: dict[str, dict], files: list[str]) -> set[str]:
+    """Capabilities of the before view whose file has no parsed tag, when the change touches that file."""
+    tagged = {t.file for t in old.tags()}
+    changed = set(files) - tagged
+    return {i for i, n in nodes.items() if n.get("type") == "capability" and str(n.get("ref", "")).split(":")[0] in changed}
+
+
 # [fn:7de27b] change-impact.fetch: gets the changed IDs, their dependents and digest from the parent's graph, read from Git
 #   type: adapter · importance: high · effects: external · distinct_from: - · verification: tests/test_impact.py · requirement: 09c928
 def fetch_change_impact(repo: Path, rev: str | None, tests: bool = False) -> tuple[list[str], list[str], str]:
@@ -620,21 +627,23 @@ def fetch_change_impact(repo: Path, rev: str | None, tests: bool = False) -> tup
         globs = [_glob_re(g) for g in cfg["sources"]]
         refs = [str(r.get("ref", "")) for r in _stored_text(repo, before, cfg)
                 if r.get("k") == "node" and r.get("type") == "contract"]
-        if not any(any(g.fullmatch(f) for g in globs) or any(_ref_hits(r, f) for r in refs) for f in files):
+        hit = any(any(g.fullmatch(f) for g in globs) or any(_ref_hits(r, f) for r in refs) for f in files)
+        if not hit and not cfg["graph"]["derive_command"]:
             return [], [], ""
         old, new = Path(tmp) / "before", repo
         _extract(repo, before, old)
         if rev is not None or staged:
             new = Path(tmp) / "after"
             _extract(repo, full if rev is not None else None, new)
-        ids = list_changes(old, new, files)
-        if not ids:
-            return [], [], ""
+        ids = list_changes(old, new, files) if hit else []
         errors: list[str] = []
         _, _, stored, derived = _load(old, errors)
         if errors:
             raise Usage(f"graph of {before}: {errors[0]}")
         nodes, edges = _merged(stored, derived)
+        ids = sorted(set(ids) | _file_level_ids(Project(old, read_config(old)), nodes, files))
+        if not ids:
+            return [], [], ""
         if tests:
             every = Project(old, read_config(old)).test_files()
             return ids, list_impact_tests(nodes, edges, ids, every), ""

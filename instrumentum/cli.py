@@ -7,10 +7,14 @@ from pathlib import Path
 
 from instrumentum import VERSION
 from instrumentum.config import ConfigError, read_config
+from instrumentum.gates.brevity import check_brevity, verify_text_brevity
 from instrumentum.gates.debt import apply_debt
 from instrumentum.gates.flows import check_callers, check_externals, check_flows
-from instrumentum.gates.hygiene import check_changelog, check_clutter, check_conformance, check_documents, check_flags, check_tool
+from instrumentum.gates.hygiene import (check_changelog, check_clutter, check_conformance, check_documents, check_flags, check_loose,
+                                        check_references, check_tool)
 from instrumentum.gates.oracles import check_oracles
+from instrumentum.gates.process import check_commit_order, check_instructions
+from instrumentum.gates.redundancy import check_redundancy
 from instrumentum.gates.releases import check_releases
 from instrumentum.gates.spec import check_spec
 from instrumentum.gates.testing import check_testing
@@ -30,7 +34,7 @@ from instrumentum.tools.specsync import spec_sync
 from instrumentum.tools.verdict import emit_verdict
 
 USAGE = ("usage: instrumentum [--repo DIR] ORDER\n  orders: graph SUB…, check, run-tests [--junit F…] [--junit-out F], evals, lint, "
-         "secrets, verdict [--expect A,B], clones, trace --out F -- CMD…, runtime --trace F, catalog, id, spec-sync [--check], version")
+         "secrets, verdict [--expect A,B], brevity --channel pr|report, clones, trace --out F -- CMD…, runtime --trace F, catalog, id, spec-sync [--check], version")
 L1_GATES = ("spec", "testing", "oracles", "hygiene", "releases")
 L2_GATES = ("trace", "flows")
 
@@ -43,14 +47,20 @@ def _gate_findings(project: Project, gate: str) -> list[Finding]:
     if gate == "spec":
         return check_spec(project)
     if gate == "testing":
-        return check_testing(project)
+        redundant = project.v120() and project.level() in ("L2", "L3")
+        return check_testing(project) + (check_redundancy(project) if redundant else [])
     if gate == "oracles":
         return check_oracles(project)
     if gate == "hygiene":
         return (check_changelog(project) + check_clutter(project) + check_documents(project) + check_conformance(project)
-                + check_flags(project) + check_tool(project))
+                + check_flags(project) + check_tool(project)
+                + (check_loose(project) + check_references(project) if project.v120() else []))
     if gate == "releases":
         return check_releases(project)
+    if gate == "brevity":
+        return check_brevity(project)
+    if gate == "process":
+        return check_instructions(project) + check_commit_order(project)
     if gate == "trace":
         return check_tags(project) + check_effects(project) + check_granularity(project) + check_bindings(project)
     callers = [] if project.level() == "L3" else check_callers(project)  # at L3 rule 13 is the union judged by `runtime`
@@ -60,7 +70,8 @@ def _gate_findings(project: Project, gate: str) -> list[Finding]:
 # [fn:54fdb3] check.orchestrate: runs every static gate of the declared level, applies the debt list and prints one summary per gate
 #   type: governance · importance: high · effects: external · distinct_from: e0bd8c · verification: tests/test_l1.py · requirement: b0224f,6f21a9
 def orchestrate_check(project: Project) -> int:
-    gates = L1_GATES + (L2_GATES if project.level() in ("L2", "L3") else ())
+    l2 = project.level() in ("L2", "L3")
+    gates = L1_GATES + (L2_GATES if l2 else ()) + ((("brevity",) + (("process",) if l2 else ())) if project.v120() else ())
     by_gate = apply_debt(project, {g: _gate_findings(project, g) for g in gates}, ("no-caller",) if project.level() == "L3" else ())
     print(f"debt: {len(project.debt())} items (rule 11)")
     rc = 0
@@ -135,6 +146,11 @@ def _dispatch(order: str, args: list[str], root: Path) -> int:
         return verify_runtime(project, o["--trace"][0])
     if order == "clones":
         return verify_clones(project)
+    if order == "brevity":
+        o = _options(args, ("--channel",))
+        if o["--channel"] not in (["pr"], ["report"]):
+            raise Usage("brevity needs --channel pr or --channel report")
+        return verify_text_brevity(project, o["--channel"][0], sys.stdin.read())
     if order == "catalog":
         print("\n".join(compute_catalog(project)))
         return 0

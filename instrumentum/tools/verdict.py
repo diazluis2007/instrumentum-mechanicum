@@ -5,20 +5,16 @@ from __future__ import annotations
 import re
 import sys
 
+from instrumentum.gates.process import count_review_only
+from instrumentum.gates.levels import expected_summaries
 from instrumentum.model import Project
 
 _SUMMARY = re.compile(r"^== SUMMARY (\S+): (\d+) OK, (\d+) FAIL, (\d+) SKIP ==")
-_L1 = ("spec", "testing", "oracles", "hygiene", "releases", "tests", "lint", "secrets")
-_L2 = _L1 + ("trace", "flows", "graph", "evals")
-_L3 = _L2 + ("clones", "runtime")
 _NOT_PROVIDED = ("clones", "runtime")
 
 
 def _expected(project: Project, expect: list[str]) -> list[str]:
-    if expect:
-        return expect
-    by_level = {"L1": _L1, "L2": _L2}.get(project.level(), _L3)
-    return list(by_level) + list(project.cfg["verify"]["extra_summaries"])
+    return expect or expected_summaries(project)
 
 
 def _missing(name: str) -> str:
@@ -30,7 +26,10 @@ def _missing(name: str) -> str:
 def _transparency(project: Project) -> str:
     """What the verdict leaves out (§7.5): the current debt count and the planned requirements."""
     planned = sorted(r for r, req in project.requirements().items() if req.status == "planned")
-    return f"debt: {len(project.debt())} items · planned requirements: {len(planned)}" + (f" ({', '.join(planned)})" if planned else "")
+    line = f"debt: {len(project.debt())} items · planned requirements: {len(planned)}" + (f" ({', '.join(planned)})" if planned else "")
+    if project.v120() and project.level() in ("L2", "L3"):
+        line += f" · review-only instructions: {count_review_only(project)}"
+    return line
 
 
 # [fn:b5dddf] verdict.emit: emits VERIFIED (Ln) only with every expected summary of the level present and no failures or skips, else UNVERIFIED (Ln)

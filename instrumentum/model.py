@@ -162,6 +162,15 @@ class Project:
     def level(self) -> str:
         return self.header().get("level") or "L3"
 
+    def base_at_least(self, version: tuple[int, int, int]) -> bool:
+        """Whether the adopted base version (line 1 of the agents document) is `version` or later."""
+        ver = self.header().get("ver")
+        return bool(ver) and tuple(int(x) for x in ver.split(".")) >= version
+
+    def v120(self) -> bool:
+        """The gates of base v1.2.0 apply (ADR-12)."""
+        return self.base_at_least((1, 2, 0))
+
     # ---- vocabulary --------------------------------------------------------------------------------------------
     def verbs(self) -> list[str]:
         src = self.cfg["grammar"]["verbs_from"]

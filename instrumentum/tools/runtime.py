@@ -12,6 +12,7 @@ import tempfile
 from pathlib import Path
 
 from instrumentum.gates.flows import check_callers
+from instrumentum.gates.redundancy import check_footprints
 from instrumentum.model import Project
 from instrumentum.report import Finding, emit_summary
 
@@ -231,4 +232,7 @@ def verify_runtime(project: Project, trace: str) -> int:
         return emit_summary("runtime", [Finding("15", trace, "a readable trace from `instrumentum trace`", type(e).__name__,
                                                 "run the tests under trace first")], ok=0)
     findings = _callers(project, edges) + _mocks(project) + _span_audit(project, edges)
+    if project.v120():
+        held = {e.key for e in project.debt() if e.kind == "redundant"}
+        findings += [f for f in check_footprints(project, edges) if f.key not in held]
     return emit_summary("runtime", findings, ok=len(project.flows()) + 1 if not findings else 0)

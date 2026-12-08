@@ -44,6 +44,7 @@ python3 -m instrumentum [--repo DIR] ORDER
 | `clones` | L3: clones estructurales (regla 5b) y de comportamiento (5c, funciones puras anotadas de Python sobre entradas con semilla), menos los pares de `## Allowed clones (rule 5)` |
 | `trace --out F -- CMD…` | L3: corre CMD (una corrida de pruebas de Python) con un perfilador que registra, por caso de prueba, las llamadas a funciones de Python del proyecto (subprocesos incluidos) |
 | `runtime --trace F` | L3: regla 13 sumando los llamadores observados a los estáticos, regla 14 (ningún mock de un módulo del proyecto en pruebas de flujo) y regla 15 (spans declarados observados, sin desvíos no declarados con efectos) |
+| `brevity --channel pr\|report` | descripción de PR o informe final de un agente por stdin, acotado fuera de los bloques cercados (§7.7, base v1.2.0); para CI o el harness del agente, fuera del veredicto |
 | `version` | imprime `instrumentum X.Y.Z` |
 
 Códigos de salida: `0` éxito, `1` fallos encontrados (para `spec-sync`: nuevas versiones), `2` uso inválido (incluido un argumento que la orden no define), configuración inválida o entrada no legible.
@@ -63,10 +64,14 @@ El nivel proviene de la línea 1 de `AGENTS.md` (`Level: Ln`); `check` ejecuta s
 | `lint` | `lint` | L1 |
 | `secrets` | `secrets` | L1 |
 | `trace`, `flows` | `check` | L2 |
+| `brevity` | `check` | L1, base v1.2.0 |
+| `process` | `check` | L2, base v1.2.0 |
 | `graph` | `scripts/verify` alrededor de `graph check` | L2 |
 | `evals` | `evals` | L2 |
 | `clones` | `clones` | L3 |
 | `runtime` | `runtime` sobre las llamadas que `trace` registró en una segunda corrida de las pruebas | L3 |
+
+Con la base v1.2.0 o posterior (ADR-12), `check` también mide la longitud de comentarios, docstrings y mensajes de commit (`brevity`), encuentra archivos versionados fuera de toda categoría declarada e instrucciones que citan rutas o IDs inexistentes (`hygiene`), casos de prueba redundantes (`testing` desde L2, `runtime` en L3), y desde L2 comprueba que cada instrucción de `AGENTS.md` nombra su control y que el criterio se confirmó antes que el código (`process`).
 
 `verdict` informa `VERIFIED (Ln)` solo cuando todos los resúmenes esperados están presentes, con cero fallos y cero omitidos, e imprime antes el conteo de deuda y los requisitos planificados. Una cabecera sin `Level` es L3: sin los resúmenes `clones` y `runtime`, que el `scripts/verify` de la plantilla corre en L3, el veredicto es `UNVERIFIED (L3)` (ADR-9). Las pruebas omitidas imprimen su radio de impacto (`[SKIP] …`).
 
@@ -164,6 +169,13 @@ Resumen de [`AGENTS.md`](./AGENTS.md):
 - `[fn:7ff8e9]` behaviour.compute
 - `[fn:13468e]` calls.fetch
 - `[fn:9a57ca]` runtime.verify
+- `[fn:e65ab2]` brevity.verify
+- `[fn:f3d4d6]` file-categories.verify
+- `[fn:5bfb57]` references.verify
+- `[fn:b6bdf8]` instructions.verify
+- `[fn:053131]` commit-order.verify
+- `[fn:5405d1]` redundant-cases.verify
+- `[fn:6246c6]` footprints.verify
 
 ## Licencia
 

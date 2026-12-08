@@ -25,7 +25,7 @@
 | `instrumentum/model.py` | `Project`: reads files once per run and parses tags, requirements, flows, tests, debt with the configured grammar |
 | `instrumentum/adapters/python.py`, `adapters/shell.py` | language units, references, effects, test cases, complexity |
 | `instrumentum/graph.py` | the `graph` order (§4.4, rules 16–20) |
-| `instrumentum/gates/*.py` | one module per gate group (spec, testing, oracles, hygiene, releases, trace, flows, debt) |
+| `instrumentum/gates/*.py` | one module per gate group (spec, testing, oracles, hygiene, releases, trace, flows, debt; from base v1.2.0 brevity, process, redundancy) and the summaries each level expects (`levels.py`) |
 | `instrumentum/tools/*.py` | run-tests (JUnit), lint, secrets, verdict, catalog, ids, spec-sync, evals |
 | `scripts/build` | reproducible `instrumentum.pyz` (zipapp) |
 | `scripts/verify` | this repository's verification, generated from `templates/scripts/verify` |
@@ -62,6 +62,7 @@ Failure line (stderr): `[FAIL] [rule R] OBJECT: expected E; observed O; action: 
 | `clones` | L3 clone gates (ADR-10): structural clones of Python and shell units (rule 5b) and behavioural clones of pure annotated Python functions run on seeded inputs (rule 5c), minus the verifier's `## Allowed clones (rule 5)` and `clone A~B` debt; prints `clones: N pure functions not probed (no annotations)` when N > 0; summary `clones`. It imports the probed modules in a subprocess: run it offline in the verification container |
 | `trace --out F -- CMD…` | L3 (ADR-11): runs CMD with a temporary `sitecustomize` that installs a profiler in every Python process of the run; appends to F one JSON line `{"caller", "callee", "test", "case"}` per distinct call into a function of the Python `sources`; returns CMD's exit code |
 | `runtime --trace F` | L3: rule 13 (static callers plus observed production callers), rule 14 (`patch`, `patch.object`, `patch.dict` of a project module in a flow's test file), rule 15 (each unconditional declared span observed in the flow's test file; in the test cases that observed all its unconditional spans, no undeclared call from the flow to a capability with effects write, external or irreversible); summary `runtime` |
+| `brevity --channel pr\|report` | a PR description or an agent's final report on stdin, bounded by `brevity.pr` or `brevity.report` outside fenced code blocks (§7.7, ADR-12); summary `brevity-pr` or `brevity-report`; not part of the verdict: CI or the agent harness runs it before publishing |
 | `version` | prints `instrumentum X.Y.Z` |
 
 ### Gates, summaries and levels
@@ -71,23 +72,25 @@ The level is read from line 1 of the agents document (`Level: Ln`; absent means 
 | Summary | Printed by | Level | Rules |
 |---|---|---|---|
 | `spec` | `check` | L1 | R22: header, sha256 of the copy, version in the text, §13 profile, modules |
-| `testing` | `check` | L1 | §7: cases per requirement, per-file fallback, complexity, table rows, zero-case files, cases without assertions |
+| `testing` | `check` | L1 | §7: cases per requirement, per-file fallback, complexity, table rows, zero-case files, cases without assertions; from L2 with base v1.2.0, redundant cases by structure (§7.1) |
 | `oracles` | `check` | L1 | §7.3: oracle protection against `main` and in the working tree |
-| `hygiene` | `check` | L1 | M11/R3 changelog, §10.3 clutter, required documents, §16 conformance rows, O6 expired flags, S5 pinned tool |
+| `hygiene` | `check` | L1 | M11/R3 changelog, §10.3 clutter, required documents, §16 conformance rows, O6 expired flags, S5 pinned tool; with base v1.2.0, M13 loose files and M12 instruction references |
+| `brevity` | `check` | L1, base v1.2.0 | §7.7: comments, docstrings, branch commit messages |
 | `releases` | `check` | L1 | R23 applied to the project's own artifact (only if `releases` is configured; otherwise `1 OK`) |
 | `tests` | `run-tests` | L1 | §7: failures, errors, skips, time, zero tests |
 | `lint` | `lint` | L1 | §7.6 |
 | `secrets` | `secrets` | L1 | §8 |
 | `trace` | `check` | L2 | R1 (grammar, verb, summary, enums, honest effects), R2 granularity, R4, R5a, R7, R8, R9 |
 | `flows` | `check` | L2 | R12, R13 (flows and static callers), R14 citation (optional), S4 externals (optional) |
+| `process` | `check` | L2, base v1.2.0 | R25 (instruction bindings), R26 (criterion before code) |
 | `graph` | `scripts/verify` around `graph check` | L2 | R16–R20 |
 | `evals` | `evals` | L2 | R21 |
 | `clones` | `clones` | L3 | R5b–5c |
-| `runtime` | `runtime --trace F` | L3 | R13 (static and observed callers), R14 (mocks only at external boundaries), R15 (span audit) |
+| `runtime` | `runtime --trace F` | L3 | R13 (static and observed callers), R14 (mocks only at external boundaries), R15 (span audit); with base v1.2.0, redundant cases by footprint (§7.1) |
 
 Rule 11 (debt) is applied to the findings of every gate of `check` before printing; stale debt items are reported in the summary of the gate that owns their kind (`hygiene` for `[rule N] object` entries).
 
-`verdict` with no `--expect` expects, for L1: `spec, testing, oracles, hygiene, releases, tests, lint, secrets`; for L2 also `trace, flows, graph, evals`; plus every name of `verify.extra_summaries` in the configuration. A missing expected summary counts as one failure (`NAME (no summary: the gate did not finish)`). Output: one `[FAIL] NAME: F failures, S skips` line per non-green summary on stderr, then `summary: N checks OK · F failures · S skips` and `VERIFIED (Ln)` or `UNVERIFIED (Ln)`; rc 0 only when verified. At L3 (declared, or a header without `Level`) it also expects `clones` and `runtime`; a missing one reads `NAME (no summary: an L3 gate; run it as templates/scripts/verify does at L3, or declare L2)` (ADR-9, `36391d`). At L3 `check` leaves the static part of rule 13 (callers) to `runtime`, which reports the union of static and observed callers (ADR-11).
+`verdict` with no `--expect` expects, for L1: `spec, testing, oracles, hygiene, releases, tests, lint, secrets`; for L2 also `trace, flows, graph, evals`; with base v1.2.0 or later also `brevity` (L1) and `process` (L2); plus every name of `verify.extra_summaries` in the configuration. With base v1.2.0 at L2 and L3 its transparency line ends with ` · review-only instructions: N` (rule 25). A missing expected summary counts as one failure (`NAME (no summary: the gate did not finish)`). Output: one `[FAIL] NAME: F failures, S skips` line per non-green summary on stderr, then `summary: N checks OK · F failures · S skips` and `VERIFIED (Ln)` or `UNVERIFIED (Ln)`; rc 0 only when verified. At L3 (declared, or a header without `Level`) it also expects `clones` and `runtime`; a missing one reads `NAME (no summary: an L3 gate; run it as templates/scripts/verify does at L3, or declare L2)` (ADR-9, `36391d`). At L3 `check` leaves the static part of rule 13 (callers) to `runtime`, which reports the union of static and observed callers (ADR-11).
 
 ## Configuration (`instrumentum.json`, at the root)
 
@@ -130,7 +133,8 @@ Every key is optional; the defaults below are the standard grammar of the base (
   },
   "testing": {"dialect": "python", "runner": "python-unittest", "dir": "tests", "case_pattern": null,
               "assertion": "(?<![\\w-])(assert\\w*|check|fail)(?![\\w-])",
-              "max_cases": 5, "max_ccn": 3, "max_rows": 8, "unit_ms": 500, "integration": [], "integration_ms": 5000},
+              "max_cases": 5, "max_ccn": 3, "max_rows": 8, "unit_ms": 500, "integration": [], "integration_ms": 5000,
+              "redundancy": 0.85},
   "oracles": {"protected": ["tests/", "evals/"], "requirements": true, "trailer": "Oracle-authorized-by", "main": "main"},
   "changelog": {"state": "**Current state:**", "changes": "**Latest changes:**", "retired": "Retired elements", "forbidden": []},
   "debt": {"format": "section", "section": "## Shrinking debt (rule 11)", "file": null, "kinds": {}},
@@ -145,7 +149,11 @@ Every key is optional; the defaults below are the standard grammar of the base (
   "evals": {"scenarios": "evals/scenarios", "invariants": ["evals/invariants.py"], "command": null, "display": "instrumentum", "timeout": 30},
   "verify": {"extra_summaries": []},
   "clones": {"threshold": 0.85, "min_tokens": 30, "shingle": 5, "min_statements": 3, "probes": 100, "seed": 20261207,
-             "call_ms": 200, "timeout": 60}
+             "call_ms": 200, "timeout": 60},
+  "brevity": {"comment_line": 100, "comment_block": 3, "docstring": 200, "commit_subject": 72, "commit_body": 400,
+              "pr": 1500, "report": 800, "paths": null},
+  "files": {"categories": {}},
+  "process": {"sections": null}
 }
 ```
 
@@ -173,6 +181,10 @@ Meaning of the keys:
 - `rules.effects`: which adapters check honest effects. `rules.bindings`: `reach` (the cited test file reaches the capability through the derived `calls` graph from the units it names) or `mention` (the cited test file contains, as plain text, the unit, its ID, its file name or stem, or its `object.verb`, and cites one of the tag's requirements; weaker than `reach`, for languages without a call graph). `rules.intent_similarity`: null or a threshold for rule 5a word similarity of summaries (Jaccard on lower-case words) between capabilities that do not name each other in `distinct_from`. `rules.callers`: `all` (every function of the sources) or `tagged` (only tagged function units). `rules.externals`: null or `{"section": HEADING}`: the IDs of the first column of that table in the requirements document and the `ext:` nodes of the stored graph match one to one.
 - `evals`: scenario directory, invariant files, `command` (optional: the argv of the project's program that each scenario step is appended to, relative paths resolved from the root, for example `["bash", "bin/tool"]`; null runs instrumentum itself), the display name of the program in transcripts, step timeout.
 - `verify.extra_summaries`: additional summaries the verdict requires.
+- `testing.redundancy` (base v1.2.0, §7.1): the shingle Jaccard similarity (shingles of `clones.shingle` tokens, or the whole body when shorter) at which two test cases of one layer citing a common requirement are redundant. The verifier lists accepted pairs as `` - `FILE:CASE, FILE:CASE`: reason `` under `## Allowed redundant tests (§7.1)` in the conformance document.
+- `brevity` (base v1.2.0, §7.7): ceilings in characters (`comment_block` in lines); `paths`: globs of the files whose comments and docstrings are measured (null: the sources and the tests). A comment is measured from its marker; tag lines with their fields line, citation lines and the comment block that opens a file are not counted, and tag and citation lines break a run. Commit messages are measured for the non-merge commits of `merge-base(main, HEAD)..HEAD`, the body without a last paragraph made only of `Name: value` trailer lines.
+- `files.categories` (base v1.2.0, M13): category name → globs; every tracked file must match one of them or an implicit category (the `sources`, `tests` and `docs` globs, the documents, the evals scenarios and invariants, the stored graph, `instrumentum.json`, the paths of `tool`, `flags`, `releases` and `debt.file`, `.gitignore`, `.gitattributes`, `LICENSE*`).
+- `process.sections` (base v1.2.0, rule 25): the headings (text after the `#` marks) of the agents document whose top-level list items are instructions; null means every section. A binding is `` `gate: NAME, NAME` `` or `` `gate: review-only` `` on the item's first line; a name is a summary the verdict expects at the declared level or a gate of Appendix A (`G-SPEC`, `G-TEST`, `G-LINT`, `G-HYGIENE`, `G-TRACE`, `G-GRAPH`, `G-EVAL`, `G-CLONE`, `G-FLOW`, `G-PROCESS`) with at least one of its summaries expected.
 - `clones` (L3, ADR-10): rule 5b compares units of at least `min_tokens` normalized tokens by the Jaccard similarity of their `shingle`-token shingles (MinHash bands give candidates, the exact similarity decides) and fails at `threshold` or above; rule 5c probes tagged top-level Python functions with `effects: none`, more than `min_statements` statements and supported annotations (int, float, str, bool, None, `list[...]`, `dict[str, ...]`, `Optional`/`X | None`), grouped by signature, on boundary inputs plus `probes` inputs from `seed`, with `call_ms` per call and `timeout` for the whole probe. A pair is a behavioural clone when every output (value, floats to 12 significant digits, or exception type) agrees and the generated inputs returned at least two different values. The verifier lists accepted pairs as `` - `FILE:QUALNAME, FILE:QUALNAME`: reason `` under `## Allowed clones (rule 5)` in the conformance document; a listed pair that is no longer a clone fails.
 
 ### Tags
@@ -203,6 +215,10 @@ Canonical kinds and keys:
 | `time` | `FILE:CASE` | `=MS` | run-tests |
 | `lint` | `TOOL:FILE:CODE` | `=N` | lint |
 | `lint-disabled` | `TOOL:PREFIX:CODE` | — | lint |
+| `brevity` | file | `=N` | brevity |
+| `loose` | tracked file | — | hygiene (M13) |
+| `reference` | `DOC:TARGET` | — | hygiene (M12) |
+| `redundant` | `FILE:CASE~FILE:CASE` (sorted) | — | testing and runtime (§7.1) |
 
 In `section` format, an ENTRY is either `[rule N] object` (kind `failure`) or `KIND KEY[=N]`. Plain kinds hide the matching finding; an entry that matches no finding fails (`[rule 11] ENTRY: expected a current violation…`). Counted kinds are a ratchet: an observation above the ceiling without an entry fails with the gate's rule; with an entry, more than N fails with the gate's rule, and anything other than exactly N — or an observation within the ceiling — fails with rule 11 (the debt only goes down).
 
@@ -223,7 +239,7 @@ Each flow lists, in `spans`, the expected call edges (`->?` = conditional); the 
 `instrumentum graph` and compared by rules 12–13.
 
 [fl:af28e7] repo.check_flow: instrumentum check → one summary per gate of the declared level
-  trigger: instrumentum check · spans: e0bd8c -> 52fef0, e0bd8c -> 9a848b, 9a848b -> 7aad7d, 9a848b ->? 3ff7fa, 9a848b -> 1714dc, 9a848b -> 234f83, e0bd8c -> 54fdb3, 54fdb3 -> 47d792, 54fdb3 -> 2b94ae, 2b94ae -> 776bf2, 54fdb3 -> 29bef4, 54fdb3 -> b3774a, 54fdb3 -> 6cce23, 54fdb3 -> 74f970, 54fdb3 -> e737d8, 54fdb3 -> 5360bc, 54fdb3 -> 52581e, 54fdb3 -> 9680c5, 54fdb3 ->? 5b4580, 54fdb3 ->? 41c54f, 41c54f ->? a4c1f7, 41c54f ->? ad7c8d, 54fdb3 ->? 24c9b9, 54fdb3 ->? c9dfbf, c9dfbf -> e5766f, 54fdb3 ->? 7614bf, 54fdb3 ->? 5e0a77, 5e0a77 -> a6c18b, 5e0a77 ->? e8282b, 54fdb3 ->? fd6108, 54fdb3 -> a04471, 54fdb3 -> 566a5e · output: debt line and summaries spec, testing, oracles, hygiene, releases (and trace, flows from L2); rc 1 on any failure · verification: tests/test_l1.py · requirement: b0224f,05f2c7,0ca988,dc5a17,0cda1c,3cb694,3ebf26,c37db9,3ef31f,4138e4,5e12bf,67771c,6a3885,6f21a9,740ad9,755ab7,050c63,03438d
+  trigger: instrumentum check · spans: e0bd8c -> 52fef0, e0bd8c -> 9a848b, 9a848b -> 7aad7d, 9a848b ->? 3ff7fa, 9a848b -> 1714dc, 9a848b -> 234f83, e0bd8c -> 54fdb3, 54fdb3 -> 47d792, 54fdb3 -> 2b94ae, 2b94ae -> 776bf2, 54fdb3 -> 29bef4, 54fdb3 -> b3774a, 54fdb3 -> 6cce23, 54fdb3 -> 74f970, 54fdb3 -> e737d8, 54fdb3 -> 5360bc, 54fdb3 -> 52581e, 54fdb3 -> 9680c5, 54fdb3 ->? 5b4580, 54fdb3 ->? 41c54f, 41c54f ->? a4c1f7, 41c54f ->? ad7c8d, 54fdb3 ->? 24c9b9, 54fdb3 ->? c9dfbf, c9dfbf -> e5766f, 54fdb3 ->? 7614bf, 54fdb3 ->? 5e0a77, 5e0a77 -> a6c18b, 5e0a77 ->? e8282b, 54fdb3 ->? fd6108, 54fdb3 -> a04471, 54fdb3 -> 566a5e, 54fdb3 ->? e65ab2, 54fdb3 ->? f3d4d6, 54fdb3 ->? 5bfb57, 54fdb3 ->? 5405d1, 54fdb3 ->? b6bdf8, b6bdf8 ->? 1969b6, 54fdb3 ->? 053131 · output: debt line and summaries spec, testing, oracles, hygiene, releases (and trace, flows from L2; brevity, and process from L2, with base v1.2.0); rc 1 on any failure · verification: tests/test_l1.py · requirement: b0224f,05f2c7,0ca988,dc5a17,0cda1c,3cb694,3ebf26,c37db9,3ef31f,4138e4,5e12bf,67771c,6a3885,6f21a9,740ad9,755ab7,050c63,03438d,982ac5,317b2a,cf3c56,0bd87b,8204df,ba66a1,29572c
 
 [fl:e9ed6c] graph.check_flow: instrumentum graph check → failures by rule or rc 0
   trigger: instrumentum graph check · spans: e0bd8c -> 8a98f8, 8a98f8 -> 1830e1, 1830e1 -> 52fef0, 8a98f8 -> 3b8201, 8a98f8 ->? 58634a, 8a98f8 ->? e5766f, e5766f -> 9a848b, 8a98f8 -> 940a3f, 940a3f -> b45b46, 8a98f8 -> 5f655f, 5f655f ->? 4418ec, 5f655f ->? 68eef7, 5f655f -> 611cda · output: «graph: N nodes, N edges; N failures» and failures of rules 16, 17, 20 · verification: tests/test_graph.py · requirement: 001843
@@ -241,7 +257,7 @@ Each flow lists, in `spans`, the expected call edges (`->?` = conditional); the 
   trigger: instrumentum lint · spans: e0bd8c ->? d0e49c, d0e49c -> 776bf2, d0e49c -> 566a5e, e0bd8c ->? b9c6a7, b9c6a7 -> 566a5e · output: == SUMMARY lint … or == SUMMARY secrets … · verification: tests/test_tools.py · requirement: 1d41b8,1e0a80,dfd56e
 
 [fl:42911d] verdict.emit_flow: instrumentum verdict → VERIFIED (Ln) or UNVERIFIED (Ln)
-  trigger: instrumentum verdict · spans: e0bd8c -> b5dddf · output: two-state verdict qualified by the level · verification: tests/test_tools.py · requirement: 39dcf0
+  trigger: instrumentum verdict · spans: e0bd8c -> b5dddf, b5dddf ->? 1969b6, b5dddf ->? 0dcd71 · output: two-state verdict qualified by the level · verification: tests/test_tools.py · requirement: 39dcf0,982ac5,8204df
 
 [fl:9fbf38] evals.run_flow: instrumentum evals → golden transcripts and invariants compared
   trigger: instrumentum evals · spans: e0bd8c -> 1967f5, 1967f5 -> 566a5e · output: == SUMMARY evals … with the first differing line · verification: tests/test_evals_sync.py · requirement: ab18fe
@@ -250,7 +266,10 @@ Each flow lists, in `spans`, the expected call edges (`->?` = conditional); the 
   trigger: instrumentum clones · spans: e0bd8c -> 2916ad, 2916ad -> 7ff8e9, 2916ad -> 566a5e · output: == SUMMARY clones … with one failure per clone pair · verification: tests/test_clones.py · requirement: d2a46b,d33e7f
 
 [fl:30a44a] runtime.audit_flow: instrumentum trace, then instrumentum runtime → rules 13–15 judged on the observed calls
-  trigger: instrumentum runtime · spans: e0bd8c ->? 13468e, e0bd8c ->? 9a57ca, 9a57ca -> 5e0a77, 9a57ca -> 566a5e · output: == SUMMARY runtime … with one failure per missing caller, internal mock, unobserved span or detour (at L3 `check` leaves rule 13 callers to it) · verification: tests/test_runtime.py · requirement: d7f589,0f8b85
+  trigger: instrumentum runtime · spans: e0bd8c ->? 13468e, e0bd8c ->? 9a57ca, 9a57ca -> 5e0a77, 9a57ca -> 566a5e, 9a57ca ->? 6246c6 · output: == SUMMARY runtime … with one failure per missing caller, internal mock, unobserved span or detour (at L3 `check` leaves rule 13 callers to it) · verification: tests/test_runtime.py · requirement: d7f589,0f8b85,4e1734
+
+[fl:6601ab] text.judge_flow: instrumentum brevity --channel pr|report → a PR description or an agent report within its ceiling
+  trigger: instrumentum brevity --channel pr · spans: e0bd8c -> f8ebb3, f8ebb3 -> 566a5e · output: == SUMMARY brevity-pr … or == SUMMARY brevity-report …; rc 1 over the ceiling, 2 without a valid channel · verification: tests/test_base120.py · requirement: 37a45a
 
 [fl:6419c7] repo.inspect_flow: instrumentum catalog, id or spec-sync → generated catalog, a new ID or newer releases
   trigger: instrumentum catalog · spans: e0bd8c ->? cd41c6, e0bd8c ->? 39b13d, e0bd8c ->? d82b68 · output: Markdown on stdout, one ID, or release lines with rc 1/0/2 · verification: tests/test_tools.py · requirement: 78d687,7a6fa3,9b5d30

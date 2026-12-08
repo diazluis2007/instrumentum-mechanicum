@@ -44,6 +44,7 @@ python3 -m instrumentum [--repo DIR] ORDER
 | `clones` | L3: structural clones (rule 5b) and behavioural clones (5c, pure annotated Python functions on seeded inputs), minus the pairs of `## Allowed clones (rule 5)` |
 | `trace --out F -- CMD…` | L3: runs CMD (a Python test run) with a profiler that records, per test case, the calls into the project's Python functions (subprocesses included) |
 | `runtime --trace F` | L3: rule 13 with the observed callers added to the static ones, rule 14 (no mock of a project module in flow tests) and rule 15 (declared spans observed, no undeclared detour with effects) |
+| `brevity --channel pr\|report` | a PR description or an agent's final report on stdin, bounded outside fenced blocks (§7.7, base v1.2.0); for CI or the agent harness, not part of the verdict |
 | `version` | prints `instrumentum X.Y.Z` |
 
 Exit codes: `0` success, `1` failures found (for `spec-sync`: new releases), `2` invalid usage (including an argument the order does not define), invalid configuration or unreadable input.
@@ -63,10 +64,14 @@ The level comes from line 1 of `AGENTS.md` (`Level: Ln`); `check` runs only the 
 | `lint` | `lint` | L1 |
 | `secrets` | `secrets` | L1 |
 | `trace`, `flows` | `check` | L2 |
+| `brevity` | `check` | L1, base v1.2.0 |
+| `process` | `check` | L2, base v1.2.0 |
 | `graph` | `scripts/verify` around `graph check` | L2 |
 | `evals` | `evals` | L2 |
 | `clones` | `clones` | L3 |
 | `runtime` | `runtime` over the calls `trace` recorded during a second test run | L3 |
+
+With base v1.2.0 or later (ADR-12), `check` also measures comment, docstring and commit-message length (`brevity`), finds tracked files outside every declared category and instructions citing missing paths or IDs (`hygiene`), redundant test cases (`testing` from L2, `runtime` at L3), and from L2 checks that every instruction of `AGENTS.md` names its gate and that the criterion was committed before the code (`process`).
 
 `verdict` reports `VERIFIED (Ln)` only when every expected summary is present with zero failures and zero skips, and first prints the debt count and the planned requirements. A header without `Level` is L3: without the `clones` and `runtime` summaries, which the template's `scripts/verify` runs at L3, the verdict is `UNVERIFIED (L3)` (ADR-9). Skipped tests print their blast radius (`[SKIP] …`).
 
@@ -164,6 +169,13 @@ Summary of [`AGENTS.md`](./AGENTS.md):
 - `[fn:7ff8e9]` behaviour.compute
 - `[fn:13468e]` calls.fetch
 - `[fn:9a57ca]` runtime.verify
+- `[fn:e65ab2]` brevity.verify
+- `[fn:f3d4d6]` file-categories.verify
+- `[fn:5bfb57]` references.verify
+- `[fn:b6bdf8]` instructions.verify
+- `[fn:053131]` commit-order.verify
+- `[fn:5405d1]` redundant-cases.verify
+- `[fn:6246c6]` footprints.verify
 
 ## License
 

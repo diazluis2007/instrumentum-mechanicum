@@ -9,6 +9,7 @@ import subprocess
 from datetime import date, datetime, timezone
 from pathlib import Path
 
+from instrumentum.gates.oracles import _git
 from instrumentum.model import ID, RE_ID, Project
 from instrumentum.report import Finding
 
@@ -216,3 +217,84 @@ def check_tool(project: Project) -> list[Finding]:
     if actual != tool["sha256_12"]:
         return [Finding("S5", tool["path"], f"sha256 {tool['sha256_12']} (first 12 hex)", actual, "copy the published artifact or fix the pin")]
     return []
+
+
+def _glob_regex(pattern: str) -> re.Pattern[str]:
+    """A repository glob (`**` any depth, `*` and `?` within one path segment) as an anchored regex."""
+    out, i = "", 0
+    while i < len(pattern):
+        if pattern.startswith("**/", i):
+            out, i = out + "(?:.*/)?", i + 3
+        elif pattern.startswith("**", i):
+            out, i = out + ".*", i + 2
+        else:
+            out += {"*": "[^/]*", "?": "[^/]"}.get(pattern[i], re.escape(pattern[i]))
+            i += 1
+    return re.compile(out + r"\Z")
+
+
+def _category_globs(project: Project) -> list[str]:
+    """Declared categories plus the implicit ones: configured globs, documents and the files of other keys."""
+    cfg = project.cfg
+    docs = cfg["documents"]
+    globs = [g for v in cfg["files"]["categories"].values() for g in v] + cfg["sources"] + cfg["tests"] + cfg["docs"]
+    globs += [docs[k] for k in ("agents", "conformance", "spec", "requirements", "architecture", "changelog")]
+    globs += docs["overview"] + docs["required"] + cfg["evals"]["invariants"] + [cfg["evals"]["scenarios"].rstrip("/") + "/**"]
+    globs += [cfg["graph"]["stored"], "instrumentum.json", ".gitignore", ".gitattributes", "LICENSE*"]
+    for key, fields in (("tool", ("path",)), ("flags", ("registry",)), ("releases", ("manifest", "artifact", "version_file"))):
+        globs += [cfg[key][f] for f in fields if cfg[key] and cfg[key].get(f)]
+    return globs + ([cfg["debt"]["file"]] if cfg["debt"]["file"] else [])
+
+
+# [fn:f3d4d6] file-categories.verify: every tracked file belongs to a declared or implicit file category (M13, no loose code)
+#   type: governance · importance: high · effects: external · distinct_from: 6cce23 · verification: tests/test_base120.py · requirement: cf3c56
+def check_loose(project: Project) -> list[Finding]:
+    if not (project.root / ".git").exists():
+        return []
+    patterns = [_glob_regex(g) for g in _category_globs(project)]
+    tracked = [p for p in _git(project.root, "ls-files", "-z")[1].split("\0") if p]
+    return [Finding("M13", rel, "a declared file category", "none", "add a glob to files.categories or delete the file",
+                    kind="loose", key=rel) for rel in tracked if not any(p.match(rel) for p in patterns)]
+
+
+_EXTENSIONS = "md|py|sh|bash|json|jsonl|txt|toml|yml|yaml|cfg|ini|js|ts|go|pyz|xml|lock|html|css|sql"
+_CHAR = r"[^\s<>*?{}$|@:`]"
+_PATH = re.compile(rf"^(?:\./)?(?:(?P<file>{_CHAR}+?\.(?:{_EXTENSIONS}))(?::\d+)?|(?P<dir>{_CHAR}*/{_CHAR}*))$")
+_REF_ID = re.compile(rf"\[(?:req|fn|fl):({ID})\]|`({ID})`")
+
+
+def _instruction_lines(project: Project, rel: str) -> list[tuple[int, str]]:
+    fenced, out = False, []
+    for n, line in enumerate(project.text(rel).splitlines()[1:], 2):
+        if line.lstrip().startswith("```"):
+            fenced = not fenced
+        elif not fenced:
+            out.append((n, line))
+    return out
+
+
+def _missing_path(project: Project, target: str) -> bool:
+    if target.startswith(("/", "~")) or "://" in target or (project.root / target).exists():
+        return False
+    return not (project.root / ".git").exists() or _git(project.root, "check-ignore", "-q", "--no-index", target)[0] != 0
+
+
+# [fn:5bfb57] references.verify: the paths and IDs that the instruction documents cite exist (M12, no obsolete instruction)
+#   type: governance · importance: high · effects: external · distinct_from: b3774a · verification: tests/test_base120.py · requirement: 0bd87b
+def check_references(project: Project) -> list[Finding]:
+    known = _known_ids(project, _split_changelog(project)[1])
+    out = []
+    for rel in dict.fromkeys((project.doc("agents"), project.doc("conformance"))):
+        for n, line in _instruction_lines(project, rel):
+            for token in re.findall(r"`([^`\n]+)`", line):
+                m = _PATH.match(token.strip())
+                path = (m.group("file") or m.group("dir")) if m else ""
+                if path and _missing_path(project, path):
+                    out.append(Finding("M12", f"{rel}:{n} {path}", "an existing path or one ignored by git", "missing",
+                                       "fix the instruction or restore the file", kind="reference", key=f"{rel}:{path}"))
+            for found in _REF_ID.finditer(line):
+                rid = found.group(1) or found.group(2)
+                if rid not in known:
+                    out.append(Finding("M12", f"{rel}:{n} {rid}", "a known requirement, capability, flow or retired ID", "unknown",
+                                       "fix the instruction or the ID", kind="reference", key=f"{rel}:{rid}"))
+    return out

@@ -43,7 +43,8 @@ DEFAULTS: dict = {
     },
     "testing": {"dialect": "python", "runner": "python-unittest", "dir": "tests", "case_pattern": None,
                 "assertion": r"(?<![\w-])(assert\w*|check|fail)(?![\w-])",
-                "max_cases": 5, "max_ccn": 3, "max_rows": 8, "unit_ms": 500, "integration": [], "integration_ms": 5000},
+                "max_cases": 5, "max_ccn": 3, "max_rows": 8, "unit_ms": 500, "integration": [], "integration_ms": 5000,
+                "redundancy": 0.85},
     "oracles": {"protected": ["tests/", "evals/"], "requirements": True, "trailer": "Oracle-authorized-by", "main": "main"},
     "changelog": {"state": "**Current state:**", "changes": "**Latest changes:**", "retired": "Retired elements", "forbidden": []},
     "debt": {"format": "section", "section": "## Shrinking debt (rule 11)", "file": None, "kinds": {}},
@@ -59,6 +60,10 @@ DEFAULTS: dict = {
     "verify": {"extra_summaries": []},
     "clones": {"threshold": 0.85, "min_tokens": 30, "shingle": 5, "min_statements": 3, "probes": 100, "seed": 20261207,
                "call_ms": 200, "timeout": 60},
+    "brevity": {"comment_line": 100, "comment_block": 3, "docstring": 200, "commit_subject": 72, "commit_body": 400,
+                "pr": 1500, "report": 800, "paths": None},
+    "files": {"categories": {}},
+    "process": {"sections": None},
 }
 
 # Shapes of the keys whose default is null: name → type, or a dict of allowed sub-keys.
@@ -76,8 +81,11 @@ _NULLABLE: dict[str, object] = {
     "rules.intent_similarity": (int, float),
     "rules.externals": {"section": str},
     "evals.command": list,
+    "brevity.paths": list,
+    "process.sections": list,
 }
 _MAPS = {"debt.kinds"}  # free keys, string values
+_LIST_MAPS = {"files.categories"}  # free keys, lists of strings
 _CHOICES = {
     "grammar.requirements.format": ("line", "table"), "testing.dialect": ("python", "shell-cases"),
     "testing.runner": ("python-unittest", "junit"), "debt.format": ("section", "tsv"),
@@ -113,8 +121,12 @@ def _merge(path: str, base: object, value: object) -> object:
     if path in _NULLABLE:
         if value is not None:
             _check_shape(path, value, _NULLABLE[path])
-            if path == "evals.command" and not all(isinstance(x, str) for x in value):
+            if isinstance(value, list) and not all(isinstance(x, str) for x in value):
                 raise ConfigError(f"{path}: expected a list of strings")
+        return value
+    if path in _LIST_MAPS:
+        if not isinstance(value, dict) or not all(isinstance(v, list) and all(isinstance(x, str) for x in v) for v in value.values()):
+            raise ConfigError(f"{path}: expected an object of lists of strings")
         return value
     if path in _MAPS:
         if not isinstance(value, dict) or not all(isinstance(v, str) for v in value.values()):

@@ -6,7 +6,7 @@ from instrumentum.model import Project
 from instrumentum.report import Finding
 
 PLAIN_OWNERS = {"unit": "trace", "duplicate": "trace", "no-flow": "flows", "no-caller": "flows", "failure": "hygiene",
-                "no-assert": "testing"}
+                "no-assert": "testing", "loose": "hygiene", "reference": "hygiene", "redundant": "testing"}
 
 
 def _stale(entry: str, observed: str) -> Finding:

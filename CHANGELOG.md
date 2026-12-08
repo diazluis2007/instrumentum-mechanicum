@@ -12,16 +12,17 @@ One section per element: **Current state** (read from the system) and at most th
 
 **Current state:** one failure line and one summary line for every gate; `instrumentum.json` over the standard grammar with unknown keys rejected; a per-run project model; Python adapter by `ast` and shell adapter by text.
 **Latest changes:**
+- 2026-12-08 · changed: `config.read` (`52fef0`) accepts `testing.redundancy`, `brevity`, `files.categories` and `process.sections`; `project.read` (`9a848b`) knows the adopted base version (`982ac5`, ADR-12).
 - 2026-12-07 · fixed: `shell-effects.compute` (`ad7c8d`) ignores parameter expansions, so `${s//>/x}` is no write (`5e12bf`).
 - 2026-12-07 · added: `summary.emit` (`566a5e`), `config.read` (`52fef0`), `project.read` (`9a848b`), Python adapter (`7aad7d`, `a6c18b`, `a4c1f7`, `1714dc`) and shell adapter (`3ff7fa`, `e8282b`, `ad7c8d`, `234f83`) (`03438d`, `050c63`).
 
 ### Gates and tools (instrumentum/gates/, instrumentum/tools/, instrumentum/cli.py)
 
-**Current state:** `check` runs the L1 gates (spec, testing with cases without assertions, oracles, hygiene with expired flags O6, releases) and the L2 gates (trace, flows) with the debt ratchet; `run-tests` judges JUnit XML; `evals`, `lint` (citation lines are not commented-out code), `secrets`, `verdict`, `catalog`, `id`, `clones` (L3, rules 5b–5c), `trace` and `runtime` (L3, rules 13–15) and `spec-sync [--check]` (never offering a withdrawn release); an argument an order does not define is a usage error.
+**Current state:** `check` runs the L1 gates (spec, testing with cases without assertions, oracles, hygiene with expired flags O6, releases) and the L2 gates (trace, flows) with the debt ratchet; `run-tests` judges JUnit XML; `evals`, `lint` (citation lines are not commented-out code), `secrets`, `verdict`, `catalog`, `id`, `clones` (L3, rules 5b–5c), `trace` and `runtime` (L3, rules 13–15) and `spec-sync [--check]` (never offering a withdrawn release); an argument an order does not define is a usage error. With base v1.2.0 or later: `brevity` and, from L2, `process` summaries, loose files and instruction references in `hygiene`, redundant cases in `testing` and `runtime`, and the `brevity --channel` order.
 **Latest changes:**
+- 2026-12-08 · added: the base v1.2.0 gates (ADR-12): `brevity.verify` (`e65ab2`, `317b2a`), `text-brevity.verify` (`f8ebb3`, flow `6601ab`, `37a45a`), `file-categories.verify` (`f3d4d6`, `cf3c56`), `references.verify` (`5bfb57`, `0bd87b`), `instructions.verify` and `review-only.list` (`b6bdf8`, `0dcd71`, `8204df`), `commit-order.verify` (`053131`, `ba66a1`), `redundant-cases.verify` (`5405d1`, `29572c`), `footprints.verify` (`6246c6`, `4e1734`), `summaries.list` (`1969b6`, `982ac5`).
 - 2026-12-07 · added: the `trace` and `runtime` orders (`13468e`, `9a57ca`, flow `30a44a`): calls recorded per test case by a profiler (subprocesses included), rule 13 with observed callers, rule 14 boundary-only mocks, rule 15 span audit (`d7f589`, `0f8b85`, ADR-11); at L3 `check` leaves rule 13 callers to `runtime`.
 - 2026-12-07 · added: the `clones` order (`2916ad`, `7ff8e9`, flow `eab918`): structural clones of Python and shell units and behavioural clones of pure annotated Python functions, with the verifier's allow list (`d2a46b`, `d33e7f`, ADR-10).
-- 2026-12-07 · added: test layers in `testing-effort.verify` (`2b94ae`) and `tests.orchestrate` (`e12f20`) (`331777`); base granularity in `granularity.verify` (`24c9b9`) (`1673f5`); `verdict.emit` (`b5dddf`) prints debt and planned requirements and never certifies L3 without `clones` and `runtime` (`bc3870`, `36391d`, ADR-9).
 
 ### Build, verification and templates (scripts/, tools/, templates/)
 
@@ -35,8 +36,8 @@ One section per element: **Current state** (read from the system) and at most th
 
 **Current state:** unit and in-process CLI tests per requirement; four golden scenarios of the graph order; seven seeded invariants including three scale budgets; example repositories at L2 and L3 in the standard grammar with their own seeded invariants, and Spanish-grammar fixtures in `tests/test_grammar.py`.
 **Latest changes:**
+- 2026-12-08 · added: criterion of v0.5.0, red before producing (`982ac5`, `317b2a`, `37a45a`, `cf3c56`, `0bd87b`, `8204df`, `ba66a1`, `29572c`, `4e1734`): 23 cases in `tests/test_base120.py` on a fixture that declares base v1.2.0.
 - 2026-12-07 · added: criterion of v0.4.0, red before producing (`d7f589`, `0f8b85`, `33a316`); running `runtime` on this repository refined it three times (attribution per test case and inherited by subprocesses, a flow's cases are those that observe all its unconditional spans, self-calls are no span) and added graph add-node and neighbors tests.
-- 2026-12-07 · added: criterion of v0.3.0, red before producing (`d2a46b`, `d33e7f`): 9 cases and a scale invariant (1000 functions under 5 s); running `clones` here found a false behavioural clone (a constant answer to every generated input), now excluded by the criterion.
 
 ### Documentation (README.md, README.es.md, AGENTS.md, BASE-CONFORMANCE.md, docs/, releases-manifest.json, LICENSE)
 

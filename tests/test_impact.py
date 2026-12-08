@@ -15,6 +15,9 @@ NONE = "impact: no existing capability or contract changed"
 ADD_DIGEST = hashlib.sha256(
     "fn:aa0a01\nfn:aa0a01 <- calls fn:aa0a02\nfn:aa0a01 <- verifies test:tests/test_app.py\n".encode()
 ).hexdigest()[:12]
+EXT_DIGEST = hashlib.sha256(
+    "fn:bb0b01\nfn:bb0b01 <- verifies test:tests/ext_test.go\n".encode()
+).hexdigest()[:12]
 CONTRACT_DIGEST = hashlib.sha256(
     "contract:api\ncontract:api <- consumes_contract fn:aa0a02\n".encode()
 ).hexdigest()[:12]
@@ -44,6 +47,28 @@ def versioned_files(version):
     )
     files["docs/schema.md"] = "v1\n"
     return files
+
+
+DERIVE = (
+    "import json\n"
+    "for r in (\n"
+    "    {'k': 'node', 'id': 'fn:bb0b01', 'type': 'capability', 'title': 'ext.run', 'ref': 'lib/ext.go:Run'},\n"
+    "    {'k': 'node', 'id': 'test:tests/ext_test.go', 'type': 'test', 'title': 'tests/ext_test.go'},\n"
+    "    {'k': 'edge', 'from': 'test:tests/ext_test.go', 'rel': 'verifies', 'to': 'fn:bb0b01'},\n"
+    "):\n"
+    "    print(json.dumps(r))\n"
+)
+EXT_FILES = {
+    "derive.py": DERIVE,
+    "docs/project-graph.jsonl": json.dumps(
+        {"k": "node", "id": "contract:api", "type": "contract", "title": "Sample API", "ref": "docs/schema.md"},
+        sort_keys=True, separators=(",", ":")) + "\n",
+    "lib/ext.go": "package ext\n",
+    "lib/other.go": "package ext\n",
+    "instrumentum.json": json.dumps({
+        "sources": ["src/*.py"], "docs": ["docs/*.md"], "tests": ["tests/test_*.py"],
+        "graph": {"derive_command": ["python3", "derive.py"]}}),
+}
 
 
 def with_rule(err, rule, text=""):
@@ -140,6 +165,18 @@ class ImpactTest(Base):
         self.assertEqual(rc, 0, msg=err)
         self.assertEqual(out.strip(), NONE)
         self.assertNotIn("Impact:", out)
+        git(self.repo, "reset", "-q")
+        self.branch_commit(EXT_FILES, "derived layer")
+        rc, out, err = run(["graph", "check"], self.repo, main=main)
+        self.assertEqual((rc, out.strip()), (0, "graph: 3 nodes, 1 edge; 0 failures"), msg=err)
+        write(self.repo, {"lib/other.go": "package other\n"})
+        self.assertEqual(self.impact()[1].strip(), NONE)
+        write(self.repo, {"lib/ext.go": "package ext // v2\n"})
+        self.assertEqual(self.impact()[1].splitlines(), [
+            "fn:bb0b01 [capability] ext.run",
+            "  ← verifies test:tests/ext_test.go [test] tests/ext_test.go",
+            f"Impact: {EXT_DIGEST}",
+        ])
 
     def test_removed_capability_counts_as_changed(self):
         # req: 09c928

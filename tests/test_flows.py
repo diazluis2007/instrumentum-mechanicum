@@ -45,14 +45,14 @@ class FlowCase(unittest.TestCase):
 
 
 class FlowCatalogTest(FlowCase):
-    def test_span_to_unknown_capability_fails_rule_12(self):
+    def test_span_to_unknown_capability_and_capability_outside_flows(self):
         # req: 740ad9
         _, ok, _ = self.scan()
-        _, summ, fails = self.scan({"docs/ARCHITECTURE.md": arch_with(SPANS, "spans: aa0a02 -> bbbbbb")})
-        self.assertEqual(ok["flows"][1], 0)
-        self.assertTrue(has(fails, "[FAIL] [rule 12] ", "bbbbbb"))
-        self.assertGreaterEqual(summ["flows"][1], 1)
-
+        _, summ, unknown = self.scan({"docs/ARCHITECTURE.md": arch_with(SPANS, "spans: aa0a02 -> bbbbbb")})
+        app = support._APP.replace("type: public_surface", "type: domain", 1)
+        _, _, outside = self.scan({"src/app.py": app, "docs/ARCHITECTURE.md": arch_with(SPANS, "spans: aa0a01")})
+        self.assertEqual((ok["flows"][1], summ["flows"][1] >= 1), (0, True))
+        self.assertEqual((has(unknown, "[FAIL] [rule 12] ", "bbbbbb"), has(outside, "[FAIL] [rule 13] ", "aa0a02")), (True, True))
     def test_flow_citing_retired_requirement_fails_rule_12(self):
         # req: 740ad9
         retired = "[req:aa0004] Old need · criterion: none · method: T · priority: low · status: retired"
@@ -60,13 +60,6 @@ class FlowCatalogTest(FlowCase):
                  "docs/ARCHITECTURE.md": arch_with("requirement: aa0001,aa0002", "requirement: aa0001,aa0004")}
         _, _, fails = self.scan(files)
         self.assertTrue(has(fails, "[FAIL] [rule 12] ", "aa0004"))
-
-    def test_capability_outside_every_flow_fails_rule_13(self):
-        # req: 740ad9
-        app = support._APP.replace("type: public_surface", "type: domain", 1)
-        files = {"src/app.py": app, "docs/ARCHITECTURE.md": arch_with(SPANS, "spans: aa0a01")}
-        _, _, fails = self.scan(files)
-        self.assertTrue(has(fails, "[FAIL] [rule 13] ", "aa0a02"))
 
     def test_flow_citation_is_checked_when_configured(self):
         # req: 740ad9
@@ -88,24 +81,13 @@ class FlowCatalogTest(FlowCase):
 
 
 class CallersTest(FlowCase):
-    def test_unreferenced_private_helper_fails_rule_13(self):
+    def test_helper_without_a_production_caller_fails_rule_13(self):
         # req: 755ab7
-        _, summ, fails = self.scan({"src/app.py": app_with("def _unused():\n    return 1")})
-        self.assertTrue(has(fails, "[FAIL] [rule 13] src/app.py _unused"))
-        self.assertGreaterEqual(summ["flows"][1], 1)
-
-    def test_self_reference_only_fails_rule_13(self):
-        # req: 755ab7
-        app = app_with("def _walk(n):\n    return _walk(n - 1) if n else 0")
-        _, _, fails = self.scan({"src/app.py": app})
-        self.assertTrue(has(fails, "[FAIL] [rule 13] src/app.py _walk"))
-
-    def test_reference_in_a_comment_does_not_count(self):
-        # req: 755ab7
-        app = app_with("def _unused():\n    return 1\n\n\n# _unused is only mentioned here")
-        _, _, fails = self.scan({"src/app.py": app})
-        self.assertTrue(has(fails, "[FAIL] [rule 13] src/app.py _unused"))
-
+        # Partitions: never referenced; only self-referenced; only mentioned in a comment.
+        helpers = [("_unused", "def _unused():\n    return 1"), ("_walk", "def _walk(n):\n    return _walk(n - 1) if n else 0"),
+                   ("_unused", "def _unused():\n    return 1\n\n\n# _unused is only mentioned here")]
+        seen = [has(self.scan({"src/app.py": app_with(code)})[2], f"[FAIL] [rule 13] src/app.py {name}") for name, code in helpers]
+        self.assertEqual(seen, [True] * 3)
     def test_reference_from_code_passes(self):
         # req: 755ab7
         app = app_with("def _unused():\n    return 1")

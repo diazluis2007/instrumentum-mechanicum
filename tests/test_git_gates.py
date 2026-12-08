@@ -91,9 +91,9 @@ def release_files(manifest_sha=None, manifest_text=None, withdrawn=None):
 
 
 class ReleasesTest(Base):
-    def released(self, **kwargs):
+    def released(self, sub: str = "", **kwargs):
         files, sha = release_files(**kwargs)
-        repo = make_repo(self.tmp, "L1", files)
+        repo = make_repo(self.tmp / sub if sub else self.tmp, "L1", files)
         git(repo, "tag", "-a", "v1.0.0", "-m", f"v1.0.0 sha256:{sha}")
         return repo
 
@@ -113,26 +113,17 @@ class ReleasesTest(Base):
         self.assertEqual(len(lines_with(err, "[rule 23] ", "v1.1.0")), 1)
         self.assertGreaterEqual(summaries(out)["releases"][1], 1)
 
-    def test_wrong_sha_in_manifest_fails(self):
+    def test_wrong_sha_or_unreadable_manifest_fails(self):
         # req: 3ef31f
-        repo = self.released(manifest_sha="111111111111")
-        _, out, err = self.check(repo)
-        self.assertTrue(lines_with(err, "[rule 23] "))
-        self.assertGreaterEqual(summaries(out)["releases"][1], 1)
-
+        repos = [self.released(sub="sha", manifest_sha="111111111111"), self.released(sub="text", manifest_text="{not json")]
+        seen = [(bool(lines_with(err, "[rule 23] ")), summaries(out)["releases"][1] >= 1) for _, out, err in map(self.check, repos)]
+        self.assertEqual(seen, [(True, True)] * 2)
     def test_artifact_edited_after_tag_fails(self):
         # req: 3ef31f
         repo = self.released()
         path = repo / "src/app.py"
         path.write_text(path.read_text() + "\n# edited after the tag\n", encoding="utf-8")
         commit_all(repo, "edit the artifact without a new version")
-        _, out, err = self.check(repo)
-        self.assertTrue(lines_with(err, "[rule 23] "))
-        self.assertGreaterEqual(summaries(out)["releases"][1], 1)
-
-    def test_unreadable_manifest_fails(self):
-        # req: 3ef31f
-        repo = self.released(manifest_text="{not json")
         _, out, err = self.check(repo)
         self.assertTrue(lines_with(err, "[rule 23] "))
         self.assertGreaterEqual(summaries(out)["releases"][1], 1)

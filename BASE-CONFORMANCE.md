@@ -68,27 +68,6 @@ Mandatory-Base: v1.2.0 | Repo: https://github.com/diazluis2007/lex-mechanicum.gi
 ## Shrinking debt (rule 11)
 
 - `time tests/test_verify.py:test_verify_script_runs_every_gate=30000`: the one end-to-end test of `scripts/verify` builds the zipapp once per gate (about 10 s); every other case stays ≤ 500 ms.
-- `redundant tests/test_clones.py:test_a_constant_answer_to_every_generated_input_is_not_a_clone~tests/test_clones.py:test_agreement_on_boundary_inputs_alone_passes`: same structure, different literals; merge into one table case or allow the pair (verifier)
-- `redundant tests/test_config.py:test_invalid_json_is_a_usage_error~tests/test_config.py:test_unknown_keys_are_rejected`: same structure, different literals; merge into one table case or allow the pair (verifier)
-- `redundant tests/test_config.py:test_invalid_json_is_a_usage_error~tests/test_config.py:test_wrong_type_names_its_path`: same structure, different literals; merge into one table case or allow the pair (verifier)
-- `redundant tests/test_config.py:test_unknown_keys_are_rejected~tests/test_config.py:test_wrong_type_names_its_path`: same structure, different literals; merge into one table case or allow the pair (verifier)
-- `redundant tests/test_flows.py:test_reference_in_a_comment_does_not_count~tests/test_flows.py:test_self_reference_only_fails_rule_13`: same structure, different literals; merge into one table case or allow the pair (verifier)
-- `redundant tests/test_git_gates.py:test_unreadable_manifest_fails~tests/test_git_gates.py:test_wrong_sha_in_manifest_fails`: same structure, different literals; merge into one table case or allow the pair (verifier)
-- `redundant tests/test_tools.py:test_shellcheck_finding_fails~tests/test_tools.py:test_unreadable_line_fails`: same structure, different literals; merge into one table case or allow the pair (verifier)
-- `redundant tests/test_verify.py:test_template_script_with_images_missing~tests/test_verify.py:test_verify_script_with_images_missing`: same structure, different literals; merge into one table case or allow the pair (verifier)
-- `redundant-footprint tests/test_evals_sync.py:test_logged_release_is_up_to_date~tests/test_evals_sync.py:test_tag_outside_manifest_is_ignored`: same executed lines, different assertions; merge into one case or allow the pair (verifier)
-- `redundant-footprint tests/test_flows.py:test_capability_outside_every_flow_fails_rule_13~tests/test_flows.py:test_span_to_unknown_capability_fails_rule_12`: same executed lines, different assertions; merge into one case or allow the pair (verifier)
-- `redundant-footprint tests/test_flows.py:test_reference_in_a_comment_does_not_count~tests/test_flows.py:test_unreferenced_private_helper_fails_rule_13`: same executed lines, different assertions; merge into one case or allow the pair (verifier)
-- `redundant-footprint tests/test_flows.py:test_reference_in_a_comment_does_not_count~tests/test_flows.py:test_self_reference_only_fails_rule_13`: same executed lines, different assertions; merge into one case or allow the pair (verifier)
-- `redundant-footprint tests/test_flows.py:test_self_reference_only_fails_rule_13~tests/test_flows.py:test_unreferenced_private_helper_fails_rule_13`: same executed lines, different assertions; merge into one case or allow the pair (verifier)
-- `redundant-footprint tests/test_tools.py:test_all_green_l2_verified~tests/test_tools.py:test_l1_verified`: same executed lines, different assertions; merge into one case or allow the pair (verifier)
-- `redundant-footprint tests/test_tools.py:test_catalog_order_follows_id_not_file_order~tests/test_tools.py:test_deterministic_and_writes_nothing`: same executed lines, different assertions; merge into one case or allow the pair (verifier)
-- `redundant-footprint tests/test_tools.py:test_catalog_order_follows_id_not_file_order~tests/test_tools.py:test_planned_in_separate_section`: same executed lines, different assertions; merge into one case or allow the pair (verifier)
-- `redundant-footprint tests/test_tools.py:test_catalog_order_follows_id_not_file_order~tests/test_tools.py:test_sorted_catalog_and_matrix`: same executed lines, different assertions; merge into one case or allow the pair (verifier)
-- `redundant-footprint tests/test_tools.py:test_deterministic_and_writes_nothing~tests/test_tools.py:test_planned_in_separate_section`: same executed lines, different assertions; merge into one case or allow the pair (verifier)
-- `redundant-footprint tests/test_tools.py:test_deterministic_and_writes_nothing~tests/test_tools.py:test_sorted_catalog_and_matrix`: same executed lines, different assertions; merge into one case or allow the pair (verifier)
-- `redundant-footprint tests/test_tools.py:test_header_without_level_is_l3~tests/test_tools.py:test_l3_without_l3_gates_is_unverified`: same executed lines, different assertions; merge into one case or allow the pair (verifier)
-- `redundant-footprint tests/test_tools.py:test_planned_in_separate_section~tests/test_tools.py:test_sorted_catalog_and_matrix`: same executed lines, different assertions; merge into one case or allow the pair (verifier)
 
 ## Allowed clones (rule 5)
 

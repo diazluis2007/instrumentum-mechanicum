@@ -123,12 +123,6 @@ class SpecSyncTest(unittest.TestCase):
         self.assertEqual(rc, 1)
         self.assertIn("v1.2.0", out)
 
-    def test_logged_release_is_up_to_date(self):
-        # req: 9b5d30
-        remote = make_remote(self.tmp)
-        repo = make_repo(self.tmp, files=pointed_at(remote, logged=True), git_repo=False)
-        rc, out, err = run(["spec-sync"], repo, main=main)
-        self.assertEqual(rc, 0)
 
     def test_tag_outside_manifest_is_ignored(self):
         # req: 9b5d30

@@ -13,18 +13,24 @@ def run_with_config(tmp: str, text: str | None) -> tuple[int, str, str]:
     return run(["check"], repo, main=main)
 
 
+def config_error(tmp: str, text: str, cause: str) -> tuple[int, str, bool, bool]:
+    """(rc, stdout, error prefix present, cause named) of `check` with `text` as instrumentum.json."""
+    rc, out, err = run_with_config(tmp, text)
+    return rc, out, "instrumentum: config:" in err, cause in err
+
+
 class ConfigTest(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.tmp = tmp.name
 
-    def test_unknown_keys_are_rejected(self):
+    def test_invalid_configuration_is_a_usage_error_naming_its_cause(self):
         # req: 03438d
-        rc, _, err = run_with_config(self.tmp, '{"sourcs": []}')
-        self.assertEqual(rc, 2)
-        self.assertIn("instrumentum: config:", err)
-        self.assertIn("sourcs", err)
+        rows = [('{"sourcs": []}', "sourcs"), ('{"testing": {"max_cases": "five"}}', "testing.max_cases"),
+                ('{"sources": [', "invalid JSON")]
+        seen = [config_error(f"{self.tmp}/{i}", text, cause) for i, (text, cause) in enumerate(rows)]
+        self.assertEqual(seen, [(2, "", True, True)] * 3)
 
     def test_unknown_nested_key_names_its_path(self):
         # req: 03438d
@@ -39,20 +45,6 @@ class ConfigTest(unittest.TestCase):
         self.assertEqual((first[0], second[0]), (2, 2))
         self.assertIn("releases.manifst", first[2])
         self.assertIn("tool.pth", second[2])
-
-    def test_wrong_type_names_its_path(self):
-        # req: 03438d
-        rc, _, err = run_with_config(self.tmp, '{"testing": {"max_cases": "five"}}')
-        self.assertEqual(rc, 2)
-        self.assertIn("instrumentum: config:", err)
-        self.assertIn("testing.max_cases", err)
-
-    def test_invalid_json_is_a_usage_error(self):
-        # req: 03438d
-        rc, out, err = run_with_config(self.tmp, '{"sources": [')
-        self.assertEqual(rc, 2)
-        self.assertIn("instrumentum: config:", err)
-        self.assertEqual(out, "")
 
     def test_defaults_apply_without_configuration_file(self):
         # req: 03438d

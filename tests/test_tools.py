@@ -156,20 +156,11 @@ class LintTest(_Base):
         rc, out, err = run(["lint"], repo, "All checks passed!\n", main=main)
         self.assertEqual((rc, summaries(out)["lint"][1]), (0, 0))
 
-    def test_shellcheck_finding_fails(self):
+    def test_shellcheck_finding_and_unreadable_line_fail(self):
         # req: 1d41b8
         repo = make_repo(self.tmp)
-        rc, out, err = run(["lint"], repo, "scripts/x.sh:3:5: warning: foo [SC2086]\n", main=main)
-        self.assertEqual((rc, summaries(out)["lint"][1]), (1, 1))
-        self.assertTrue(failures(err)[0].startswith("[FAIL] [rule §7.6] "))
-
-    def test_unreadable_line_fails(self):
-        # req: 1d41b8
-        repo = make_repo(self.tmp)
-        rc, out, err = run(["lint"], repo, "this is not linter output\n", main=main)
-        self.assertEqual((rc, summaries(out)["lint"][1]), (1, 1))
-        self.assertTrue(failures(err)[0].startswith("[FAIL] [rule §7.6] "))
-
+        seen = [lint_outcome(repo, text) for text in ("scripts/x.sh:3:5: warning: foo [SC2086]\n", "this is not linter output\n")]
+        self.assertEqual(seen, [(1, 1, True)] * 2)
     def test_lint_disabled_hides_finding(self):
         # req: 1d41b8
         repo = make_repo(self.tmp, files=with_debt("lint-disabled ruff:src/:F401"))
@@ -248,18 +239,28 @@ class SecretsTest(_Base):
         self.assertEqual(len(failures(err)), 1)
 
 
+def lint_outcome(repo: Path, text: str) -> tuple[int, int, bool]:
+    """(rc, lint failures, first failure is rule §7.6) of `lint` reading `text`."""
+    rc, out, err = run(["lint"], repo, text, main=main)
+    return rc, summaries(out)["lint"][1], failures(err)[0].startswith("[FAIL] [rule §7.6] ")
+
+
+def verdict_of(repo: Path, names) -> tuple[int, list]:
+    """(rc, verdict lines) of `verdict` reading all-green summaries `names`."""
+    rc, out, _ = run(["verdict"], repo, summary_text(names), main=main)
+    return rc, verdict_lines(out)
+
+
 def verdict_lines(out: str) -> list:
     """Lines of out that are a verdict."""
     return [x for x in out.splitlines() if re.fullmatch(r"(UN)?VERIFIED \(L[123]\)", x.strip())]
 
 
 class VerdictTest(_Base):
-    def test_all_green_l2_verified(self):
+    def test_all_green_summaries_are_verified_at_their_level(self):
         # req: 39dcf0
-        repo = make_repo(self.tmp, git_repo=False)
-        rc, out, err = run(["verdict"], repo, summary_text(L2_NAMES), main=main)
-        self.assertEqual((rc, verdict_lines(out)), (0, ["VERIFIED (L2)"]))
-
+        seen = [verdict_of(make_repo(self.tmp / level, level=level, git_repo=False), names) for level, names in (("L1", L1_NAMES), ("L2", L2_NAMES))]
+        self.assertEqual(seen, [(0, ["VERIFIED (L1)"]), (0, ["VERIFIED (L2)"])])
     def test_missing_summary_unverified(self):
         # req: 39dcf0
         repo = make_repo(self.tmp, git_repo=False)
@@ -280,12 +281,6 @@ class VerdictTest(_Base):
         repo = make_repo(self.tmp, git_repo=False)
         rc, out, err = run(["verdict", "--expect", "a,b"], repo, summary_text(["a", "b"]), main=main)
         self.assertEqual((rc, verdict_lines(out)), (0, ["VERIFIED (L2)"]))
-
-    def test_l1_verified(self):
-        # req: 39dcf0
-        repo = make_repo(self.tmp, level="L1", git_repo=False)
-        rc, out, err = run(["verdict"], repo, summary_text(L1_NAMES), main=main)
-        self.assertEqual((rc, verdict_lines(out)), (0, ["VERIFIED (L1)"]))
 
 
 class TransparencyTest(_Base):
@@ -312,68 +307,37 @@ class TransparencyTest(_Base):
 class LevelThreeTest(_Base):
     def test_l3_without_l3_gates_is_unverified(self):
         # req: 36391d
-        repo = make_repo(self.tmp, level="L3", git_repo=False)
-        rc, out, err = run(["verdict"], repo, summary_text(L2_NAMES), main=main)
-        self.assertEqual((rc, verdict_lines(out)), (1, ["UNVERIFIED (L3)"]))
+        # Partitions: declared L3; a header without Level (read as L3).
+        files = {name: valid_files()[name].replace(" | Level: L2", "", 1) for name in ("AGENTS.md", "BASE-CONFORMANCE.md")}
+        repos = [make_repo(self.tmp / "l3", level="L3", git_repo=False), make_repo(self.tmp / "none", files=files, git_repo=False)]
+        rc, out, err = run(["verdict"], repos[0], summary_text(L2_NAMES), main=main)
+        self.assertEqual([verdict_of(r, L2_NAMES) for r in repos], [(1, ["UNVERIFIED (L3)"])] * 2)
         self.assertIn("clones (no summary: an L3 gate", err)
         self.assertIn("runtime (no summary: an L3 gate", err)
-
     def test_l3_with_project_steps_is_verified(self):
         # req: 36391d
         repo = make_repo(self.tmp, level="L3", git_repo=False)
         rc, out, err = run(["verdict"], repo, summary_text(L2_NAMES + ["clones", "runtime"]), main=main)
         self.assertEqual((rc, verdict_lines(out)), (0, ["VERIFIED (L3)"]))
 
-    def test_header_without_level_is_l3(self):
-        # req: 36391d
-        files = {name: valid_files()[name].replace(" | Level: L2", "", 1) for name in ("AGENTS.md", "BASE-CONFORMANCE.md")}
-        repo = make_repo(self.tmp, files=files, git_repo=False)
-        rc, out, err = run(["verdict"], repo, summary_text(L2_NAMES), main=main)
-        self.assertEqual((rc, verdict_lines(out)), (1, ["UNVERIFIED (L3)"]))
-
 
 PLANNED = ("\n[req:bb0001] The system must plan things · criterion: x · method: T · priority: low · status: planned\n")
 
 
 class CatalogTest(_Base):
-    def test_sorted_catalog_and_matrix(self):
-        # req: 78d687
-        repo = make_repo(self.tmp)
-        rc, out, err = run(["catalog"], repo, main=main)
-        self.assertEqual(rc, 0)
-        self.assertLess(out.index("aa0a01"), out.index("aa0a02"))
-        self.assertIn("aa0001", out)
-        self.assertIn("sum.compute", out)
-
-    def test_catalog_order_follows_id_not_file_order(self):
+    def test_catalog_is_sorted_by_id_deterministic_and_writes_nothing(self):
         # req: 78d687
         zeta = ("# [fn:a90000] zeta.first: sorts first by id\n"
                 "#   type: domain · importance: low · effects: none · distinct_from: - · verification: tests/test_app.py · requirement: aa0001\n"
                 "def zeta():\n    return 0\n")
-        repo = make_repo(self.tmp, files={"src/zeta.py": zeta})
-        _, out, _ = run(["catalog"], repo, main=main)
+        repo = make_repo(self.tmp, files={"src/zeta.py": zeta, "docs/REQUIREMENTS.md": valid_files()["docs/REQUIREMENTS.md"] + PLANNED})
+        before = snapshot(repo)
+        first, second = run(["catalog"], repo, main=main), run(["catalog"], repo, main=main)
+        out, planned = first[1], first[1].lower().index("planned")
+        self.assertEqual((first[0], first, snapshot(repo), git(repo, "status", "--porcelain")), (0, second, before, ""))
         self.assertLess(out.index("a90000"), out.index("aa0a01"))
         self.assertLess(out.index("aa0a01"), out.index("aa0a02"))
-
-    def test_planned_in_separate_section(self):
-        # req: 78d687
-        text = valid_files()["docs/REQUIREMENTS.md"] + PLANNED
-        repo = make_repo(self.tmp, files={"docs/REQUIREMENTS.md": text})
-        rc, out, err = run(["catalog"], repo, main=main)
-        self.assertEqual(rc, 0)
-        self.assertLess(out.index("aa0002"), out.lower().index("planned"))
-        self.assertLess(out.lower().index("planned"), out.index("bb0001"))
-
-    def test_deterministic_and_writes_nothing(self):
-        # req: 78d687
-        repo = make_repo(self.tmp)
-        before = snapshot(repo)
-        first = run(["catalog"], repo, main=main)
-        second = run(["catalog"], repo, main=main)
-        self.assertEqual(first, second)
-        self.assertEqual(snapshot(repo), before)
-        self.assertEqual(git(repo, "status", "--porcelain"), "")
-
+        self.assertEqual((out.index("aa0002") < planned < out.index("bb0001"), "sum.compute" in out), (True, True))
 
 class IdTest(_Base):
     def test_id_is_new_six_hex(self):

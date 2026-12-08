@@ -163,24 +163,17 @@ class VerifyTest(unittest.TestCase):
         for doc in (EXAMPLE / "BASE-CONFORMANCE.md", ROOT / "templates/BASE-CONFORMANCE.md"):
             self.assertEqual(commandments(doc.read_text(encoding="utf-8")), titles, msg=str(doc))
 
-    def test_verify_script_with_images_missing(self):
+    def test_verify_scripts_with_images_missing(self):
         # req: c84c23
-        result = run_script("scripts/verify", fake_bin(self.tmp, 1))
-        self.assertEqual(result.returncode, 2)
-        self.assertIn("scripts/verify --prepare", result.stderr)
-
+        env = fake_bin(self.tmp, 1)
+        results = [run_script(script, env) for script in ("scripts/verify", "templates/scripts/verify")]
+        self.assertEqual([(r.returncode, "scripts/verify --prepare" in r.stderr) for r in results], [(2, True)] * 2)
     def test_verify_script_runs_every_gate(self):
         # req: c84c23
         # Slow on purpose (exceeds 500 ms): it builds twice and runs every gate through the fake podman.
         result = run_script("scripts/verify", fake_bin(self.tmp, 0))
         self.assertEqual(missing_names(result.stdout), [], msg=result.stdout + result.stderr)
         self.assertRegex(verdict_line(result.stdout), r"^(UN)?VERIFIED \(L[123]\)$", msg=result.stdout)
-
-    def test_template_script_with_images_missing(self):
-        # req: c84c23
-        result = run_script("templates/scripts/verify", fake_bin(self.tmp, 1))
-        self.assertEqual(result.returncode, 2)
-        self.assertIn("scripts/verify --prepare", result.stderr)
 
     def test_template_project_steps_and_skipped_gate(self):
         # req: 4e7c09

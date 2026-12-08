@@ -77,6 +77,11 @@ class Case(unittest.TestCase):
         repo = make_repo(self.tmp, files={**base, **files}, git_repo=False)
         return run(["clones"], repo, main=main)
 
+    def behaviour_failures(self, text: str) -> tuple[int, list[str]]:
+        """rc of `clones` on one source file and its rule 5c failures."""
+        rc, _, err = self.clones({"src/p.py": text})
+        return rc, [f for f in failures(err) if "[rule 5c]" in f]
+
 
 class StructuralTest(Case):
     def test_renamed_clone_fails_and_distinct_code_passes(self):
@@ -179,10 +184,11 @@ class BehaviouralTest(Case):
         self.assertTrue(any(f.startswith("[FAIL] [rule 5c] src/p.py:sum_loop ~ src/p.py:sum_builtin") for f in failures(err)), msg=err)
         self.assertEqual(rc, 1)
 
-    def test_agreement_on_boundary_inputs_alone_passes(self):
+    def test_probe_that_never_reached_the_behaviour_passes(self):
         # req: d33e7f
-        rc, out, err = self.clones({"src/p.py": FIRST + "\n\n" + LAST})
-        self.assertEqual((rc, [f for f in failures(err) if "[rule 5c]" in f]), (0, []), msg=err)
+        # Partitions: agreement on boundary inputs only; one constant answer to every generated input.
+        seen = [self.behaviour_failures(a + "\n\n" + b) for a, b in ((FIRST, LAST), (NO_DEFS, NO_FUNCS))]
+        self.assertEqual(seen, [(0, [])] * 2)
 
     def test_unannotated_or_impure_functions_are_not_probed(self):
         # req: d33e7f
@@ -192,11 +198,6 @@ class BehaviouralTest(Case):
         rc_impure, _, err_impure = self.clones({"src/p.py": impure})
         self.assertEqual((rc_bare, rc_impure), (0, 0), msg=err_bare + err_impure)
         self.assertIn("clones: 2 pure functions not probed (no annotations)", out_bare)
-
-    def test_a_constant_answer_to_every_generated_input_is_not_a_clone(self):
-        # req: d33e7f
-        rc, out, err = self.clones({"src/p.py": NO_DEFS + "\n\n" + NO_FUNCS})
-        self.assertEqual((rc, [f for f in failures(err) if "[rule 5c]" in f]), (0, []), msg=err)
 
     def test_a_function_that_hangs_is_cut_and_never_a_clone(self):
         # req: d33e7f

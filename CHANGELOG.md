@@ -36,6 +36,7 @@ One section per element: **Current state** (read from the system) and at most th
 
 **Current state:** unit and in-process CLI tests per requirement; four golden scenarios of the graph order; seven seeded invariants including three scale budgets; example repositories at L2 and L3 in the standard grammar with their own seeded invariants, and Spanish-grammar fixtures in `tests/test_grammar.py`.
 **Latest changes:**
+- 2026-12-08 · changed: the 21 redundant pairs of the debt list are gone (§7.1): cases that ran the same code with other data are now one table case each, and a case dominated by another is deleted; 188 → 173 cases, same requirements covered.
 - 2026-12-08 · added: criterion of v0.5.0, red before producing (`982ac5`, `317b2a`, `37a45a`, `cf3c56`, `0bd87b`, `8204df`, `ba66a1`, `29572c`, `4e1734`): 23 cases in `tests/test_base120.py` on a fixture that declares base v1.2.0.
 - 2026-12-07 · added: criterion of v0.4.0, red before producing (`d7f589`, `0f8b85`, `33a316`); running `runtime` on this repository refined it three times (attribution per test case and inherited by subprocesses, a flow's cases are those that observe all its unconditional spans, self-calls are no span) and added graph add-node and neighbors tests.
 

@@ -16,8 +16,8 @@ from instrumentum.gates.redundancy import check_footprints
 from instrumentum.model import Project
 from instrumentum.report import Finding, emit_summary
 
-# Installed as `sitecustomize` in every Python process started under `trace`: a profiler that keeps, per process, the
-# distinct (caller, callee, test file) calls into functions of the project's Python sources and appends them at exit.
+# `sitecustomize` of every Python process under `trace`: a profiler that keeps the distinct
+# (caller, callee, test file) calls into the project's Python functions and appends them at exit.
 _SITECUSTOMIZE = r'''
 import atexit, json, os, subprocess, sys, threading
 _cfg = json.loads(os.environ["INSTRUMENTUM_TRACE"])

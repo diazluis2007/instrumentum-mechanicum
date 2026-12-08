@@ -1,8 +1,8 @@
-Mandatory-Base: v1.1.0 | Repo: https://github.com/diazluis2007/lex-mechanicum.git | Profile: <Service / API | Library / SDK / CLI | AI / Agentic System> | Modules: <S, I, A, O, D, T> | Level: <L1 | L2 | L3> | SHA256: <12_HEX_DIGEST>
+Mandatory-Base: v1.2.0 | Repo: https://github.com/diazluis2007/lex-mechanicum.git | Profile: <Service / API | Library / SDK / CLI | AI / Agentic System> | Modules: <S, I, A, O, D, T> | Level: <L1 | L2 | L3> | SHA256: <12_HEX_DIGEST>
 
 # AGENTS.md — <project>
 
-> Line 1 declares the base (lex-mechanicum v1.1.0), the profile, the modules, the level and the sha256 of the copy in `docs/base-spec/`. `python3 tools/instrumentum.pyz check` compares that sha256 offline (rule 22). M1–M16 are binding. Concrete bindings: `BASE-CONFORMANCE.md`.
+> Line 1 declares the base (lex-mechanicum v1.2.0), the profile, the modules, the level and the sha256 of the copy in `docs/base-spec/`. `python3 tools/instrumentum.pyz check` compares that sha256 offline (rule 22). M1–M16 are binding. Concrete bindings: `BASE-CONFORMANCE.md`. Each instruction below names on its first line the summary that checks it (`gate: …`) or declares `gate: review-only` (rule 25, checked from L2).
 
 ## Selective reading (§0.6)
 
@@ -10,19 +10,22 @@ Never load the whole specification. Always §0–§2, the active modules of §3 
 
 ## How work is done
 
-1. **Change class (§0.7):** P (≤ 10 lines, no contract change) → tests and gates green. C (new or changed capability) → requirement `[req:ID]`, `python3 tools/instrumentum.pyz graph neighbors --id fn:ID --dir in`, a search for duplicates, the test budget. A (public contract, external, breaking) → an ADR too (M16).
-2. **Criterion first (M1, M6):** the requirement and a test that cites it (`# req: ID` at the start of a line) exist, red, before the code. Whoever writes code does not edit `tests/`, `evals/` or the requirements; a commit that touches them carries `Oracle-authorized-by: <verifier>`.
-3. **Capability tag (§4.1):** every top-level function of the sources whose name does not start with `_` carries a two-line tag with an ID from `python3 tools/instrumentum.pyz id`, a verb of the vocabulary, honest `effects`, a test that reaches it and a place in a flow (`[fl:ID]`) unless it is `public_surface`.
-4. **One verification command:** `scripts/verify` (once with network: `scripts/verify --prepare`) ends in `VERIFIED (Ln)` or `UNVERIFIED (Ln)`. Check the verdict line and the exit code; up to 3 rounds, then hand over the last diagnosis.
-5. **Graph:** `docs/project-graph.jsonl` only changes through `graph add-node|add-edge|remove`; never hand-write derived relations (`calls`, `implements`, `verifies`).
-6. **Containers:** everything that runs code runs in an ephemeral rootless container with `--network none` and a read-only tree. Secrets never in files or output.
-7. **Branches:** own branch from `main`; never push, merge into `main` or force push without the owner's authorization.
+1. **Change class (§0.7):** P (≤ 10 lines, no contract change) → tests and gates green. C (new or changed capability) → requirement `[req:ID]`, `python3 tools/instrumentum.pyz graph neighbors --id fn:ID --dir in`, a search for duplicates, the test budget. A (public contract, external, breaking) → an ADR too (M16). `gate: review-only`
+2. **Criterion first (M1, M6):** the requirement and a test that cites it (`# req: ID` at the start of a line) exist, red, in an earlier commit than the code (rule 26). Whoever writes code does not edit `tests/`, `evals/` or the requirements; a commit that touches them carries `Oracle-authorized-by: <verifier>`. `gate: process, oracles`
+3. **Capability tag (§4.1):** every top-level function of the sources whose name does not start with `_` carries a two-line tag with an ID from `python3 tools/instrumentum.pyz id`, a verb of the vocabulary, honest `effects`, a test that reaches it and a place in a flow (`[fl:ID]`) unless it is `public_surface`. `gate: trace, flows`
+4. **One verification command:** `scripts/verify` (once with network: `scripts/verify --prepare`) ends in `VERIFIED (Ln)` or `UNVERIFIED (Ln)`. Check the verdict line and the exit code; up to 3 rounds, then hand over the last diagnosis. `gate: review-only`
+5. **Graph:** `docs/project-graph.jsonl` only changes through `graph add-node|add-edge|remove`; never hand-write derived relations (`calls`, `implements`, `verifies`). `gate: graph`
+6. **Containers:** everything that runs code runs in an ephemeral rootless container with `--network none` and a read-only tree. Secrets never in files or output. `gate: review-only`
+7. **Branches:** own branch from `main`; never push, merge into `main` or force push without the owner's authorization. `gate: review-only`
+8. **Brevity (§7.7):** comments ≤ 100 characters and ≤ 3 lines, docstrings ≤ 200, commit subjects ≤ 72 and bodies ≤ 400; the PR description ≤ 1500 and your final report ≤ 800 (`brevity --channel pr|report`). Longer detail goes to an ADR or a report, linked. `gate: brevity`
+9. **No loose files (M13):** every tracked file matches a category (`files.categories` of `instrumentum.json`, or the sources, tests, docs and documents); use the prescribed orders and scripts, never ad-hoc helpers. `gate: hygiene`
 
 ## Commands (instrumentum)
 
 | Order | Use |
 |---|---|
-| `check` | every static gate of the level (spec, testing, oracles, hygiene, releases; trace, flows from L2) |
+| `check` | every static gate of the level (spec, testing, oracles, hygiene, releases, brevity; trace, flows, process from L2) |
+| `brevity --channel pr\|report` | a PR description or a final report on stdin, within its ceiling |
 | `run-tests [--junit F]` | test outcome from the built-in runner or JUnit XML |
 | `evals` | golden scenarios and invariants (L2) |
 | `graph SUB` | `fmt`, `add-node`, `add-edge`, `remove`, `derive`, `check`, `summary`, `neighbors` |
@@ -35,7 +38,7 @@ Never load the whole specification. Always §0–§2, the active modules of §3 
 
 Legacy findings are listed in `BASE-CONFORMANCE.md`, section `## Shrinking debt (rule 11)`, one line each: `` - `ENTRY`: reason ``. ENTRY is `[rule N] object` (hides the failure with that prefix) or `KIND KEY[=N]`:
 
-`unit FILE:NAME` · `duplicate ID,ID` · `no-flow ID` · `no-caller ID|FILE:NAME` · `cases-requirement ID=N` · `cases-file FILE=N` · `ccn FILE:CASE=N` · `table FILE:K=N` · `time FILE:CASE=MS` · `lint TOOL:FILE:CODE=N` · `lint-disabled TOOL:PREFIX:CODE`
+`unit FILE:NAME` · `duplicate ID,ID` · `no-flow ID` · `no-caller ID|FILE:NAME` · `cases-requirement ID=N` · `cases-file FILE=N` · `ccn FILE:CASE=N` · `table FILE:K=N` · `time FILE:CASE=MS` · `lint TOOL:FILE:CODE=N` · `lint-disabled TOOL:PREFIX:CODE` · `brevity FILE=N` · `loose FILE` · `reference DOC:TARGET` · `redundant FILE:CASE~FILE:CASE`
 
 An entry that matches no current violation fails; a counted entry must equal the observation exactly. The debt only goes down.
 

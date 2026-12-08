@@ -77,11 +77,9 @@ def _count_asserts(body: list[str], assertion: re.Pattern[str]) -> int:
 #   type: adapter · importance: medium · effects: none · distinct_from: 1714dc · verification: tests/test_l1.py · requirement: 0ca988,dc5a17
 def list_shell_cases(text: str, case: re.Pattern[str] | None, citation: re.Pattern[str],
                      assertion: re.Pattern[str]) -> tuple[list[tuple[str, list[str], int, int, int]], list[int]]:
-    """Cases (title, requirement IDs, complexity, line, assertions) and the row count of each table (a heredoc feeding `done <<`).
+    """Cases (title, requirement IDs, complexity, line, assertions) and the row count of each `done <<` table.
 
-    A case cites its own requirements or, when it cites none, those of the file header (before the first case). Without a
-    case pattern the whole file is one case named after its first line.
-    The assertions of a case are its non-comment lines where `assertion` matches.
+    A case without citations takes the file header's; without a case pattern the file is one case.
     """
     lines = text.splitlines()
     starts = [i for i, x in enumerate(lines) if case and case.match(x)] if case else [0] if lines else []

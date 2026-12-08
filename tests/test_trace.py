@@ -51,7 +51,7 @@ SHELL_TAG = (
     "clean() {{\n{body}\n}}\n"
 )
 SHELL_CFG = cfg(sources=["src/*.py", "src/*.sh"], rules={"effects": {"python": True, "shell": True}})
-# Parameter expansions with '>' inside ${...} are not redirections: this function must stay effects: none.
+# '>' inside ${...} is no redirection: this function must stay effects: none.
 NORM_FN = (
     "\n# [fn:aa0b02] text.normalize: replaces the greater-than sign in a string\n"
     "#   type: public_surface · importance: low · effects: none · distinct_from: - · verification: - · requirement: aa0001\n"

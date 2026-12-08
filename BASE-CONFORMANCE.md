@@ -1,8 +1,8 @@
-Mandatory-Base: v1.1.0 | Repo: https://github.com/diazluis2007/lex-mechanicum.git | Profile: Library / SDK / CLI | Modules: S | Level: L3 | SHA256: 7db715160600
+Mandatory-Base: v1.2.0 | Repo: https://github.com/diazluis2007/lex-mechanicum.git | Profile: Library / SDK / CLI | Modules: S | Level: L3 | SHA256: 2d604df0f22f
 
 # Base conformance (`BASE-CONFORMANCE.md`)
 
-- **Enforced version:** lex-mechanicum `v1.1.0` (SHA256 `7db715160600`), identical copy of the annotated tag `v1.1.0` in `docs/base-spec/BASE-TECHNICAL-SPECIFICATION.md`.
+- **Enforced version:** lex-mechanicum `v1.2.0` (SHA256 `2d604df0f22f`), identical copy of the annotated tag `v1.2.0` in `docs/base-spec/BASE-TECHNICAL-SPECIFICATION.md`.
 - **Base repository:** `https://github.com/diazluis2007/lex-mechanicum.git`
 - **Profile and modules:** Library / SDK / CLI · S.
 - **Declared level (§0.8):** L3 (ADR-11; it only goes up, lowering it requires an ADR).
@@ -22,6 +22,10 @@ Mandatory-Base: v1.1.0 | Repo: https://github.com/diazluis2007/lex-mechanicum.gi
 - **Secrets:** gitleaks `8.21.2` (`ghcr.io/gitleaks/gitleaks@sha256:0e99e8821643ea5b235718642b93bb32486af9c8162c8b8731f7cbdc951a7f46`) with `--redact`.
 - **Verification images:** `localhost/instrumentum-verify:1` from `tools/Containerfile.verify` (`python:3.11-slim` by digest and `git=1:2.39.5-0+deb12u3`), and `localhost/minimal-l2-verify:1` from the example's own `tools/Containerfile.verify` (the copy of the template).
 - **Hermetic container (M8):** `podman run --rm --userns=keep-id --cap-drop=ALL --security-opt=no-new-privileges --read-only --tmpfs /tmp --network none -v "$PWD:/w:ro"`.
+- **Redundant tests (§7.1):** `testing.redundancy` 0.85 (structure, `5405d1`) and identical footprints at L3 (`6246c6`); no mutation tool bound (§10.2: the verifier decides which case of a pair goes).
+- **Brevity (§7.7):** defaults of `brevity` in `instrumentum.json` (comment 100, block 3 lines, docstring 200, subject 72, body 400, PR 1500, report 800); none raised.
+- **File categories (M13):** `files.categories` of `instrumentum.json` (tooling, templates, test support, examples, audits) plus the implicit ones.
+- **Instruction sections (rule 25):** every section of `AGENTS.md`.
 - **Pressure round (A8):** 3 rounds against `scripts/verify` before delivering with the last diagnosis.
 
 ## Gates (Appendix A)
@@ -29,15 +33,16 @@ Mandatory-Base: v1.1.0 | Repo: https://github.com/diazluis2007/lex-mechanicum.gi
 | Gate | Rules | From | What enforces it | Status |
 |---|---|---|---|---|
 | G-SPEC | §0, §16, R22 | L1 | `instrumentum check` → `spec` (`47d792`) | active |
-| G-TEST | M5, M6, §7 | L1 | `check` → `testing` (`2b94ae`, layers by `testing.integration`), `oracles` (`29bef4`); `run-tests` (`e12f20`) | active |
-| G-LINT | M3, §7.6 | L1 | `scripts/verify` (ruff, shellcheck) + `instrumentum lint` (`d0e49c`) | active |
-| G-HYGIENE | M8, M11, M13, §10, O6 | L1 | `check` → `hygiene` (`b3774a`, `6cce23`, `74f970`, `e737d8`, `5360bc`, `52581e`); gitleaks + `instrumentum secrets` (`b9c6a7`); staged changes by `templates/hooks/pre-commit` (`027adb`) | active |
+| G-TEST | M5, M6, §7 | L1 | `check` → `testing` (`2b94ae`, layers by `testing.integration`; redundant cases `5405d1`), `oracles` (`29bef4`); `run-tests` (`e12f20`); `runtime` footprints (`6246c6`) | active |
+| G-LINT | M3, §7.6, §7.7 | L1 | `scripts/verify` (ruff, shellcheck) + `instrumentum lint` (`d0e49c`); `check` → `brevity` (`e65ab2`); `brevity --channel` (`f8ebb3`) for PRs and reports | active |
+| G-HYGIENE | M8, M11, M13, §10, O6 | L1 | `check` → `hygiene` (`b3774a`, `6cce23`, `74f970`, `e737d8`, `5360bc`, `52581e`, loose files `f3d4d6`, references `5bfb57`); gitleaks + `instrumentum secrets` (`b9c6a7`); staged changes by `templates/hooks/pre-commit` (`027adb`) | active |
 | Publishing (R23 applied to instrumentum) | M7, S5 | — | `check` → `releases` (`9680c5`); `scripts/build --check` (`6694e0`) | active |
 | G-TRACE | M1, M2, R1–4, R6–11 | L2 | `check` → `trace` (`5b4580`, `41c54f`, `24c9b9`, `c9dfbf`) with the debt ratchet (`a04471`, `776bf2`); `catalog` (`cd41c6`) | active |
 | G-GRAPH | M9, M13, R16–20 | L2 | `instrumentum graph check` on the own graph (`8a98f8`) | active |
 | G-EVAL | Phase 8, R21 | L2 | `instrumentum evals` (`1967f5`): 4 golden scenarios and 7 invariants; the example repository verified end to end with the real images (`b76f7e`, summary `example`) | active |
 | G-CLONE | M2, R5 | L2 / L3 | 5a: unique `object.verb` (`5b4580`); 5b–5c: `instrumentum clones` (`2916ad`, `7ff8e9`) | active |
 | G-FLOW | M5, M13, R12–15 | L2 / L3 | static: `check` → `flows` (`7614bf`); runtime: `trace` (`13468e`) over a second test run and `runtime` (`9a57ca`): callers (static `5e0a77` plus observed), boundary-only mocks, span audit | active |
+| G-PROCESS | M1, M6, R25–26 | L2 | `check` → `process`: instruction bindings (`b6bdf8`), criterion before code (`053131`) | active |
 
 ## Core commandments (M1–M16)
 
@@ -63,6 +68,14 @@ Mandatory-Base: v1.1.0 | Repo: https://github.com/diazluis2007/lex-mechanicum.gi
 ## Shrinking debt (rule 11)
 
 - `time tests/test_verify.py:test_verify_script_runs_every_gate=30000`: the one end-to-end test of `scripts/verify` builds the zipapp once per gate (about 10 s); every other case stays ≤ 500 ms.
+- `redundant tests/test_clones.py:test_a_constant_answer_to_every_generated_input_is_not_a_clone~tests/test_clones.py:test_agreement_on_boundary_inputs_alone_passes`: same structure, different literals; merge into one table case or allow the pair (verifier)
+- `redundant tests/test_config.py:test_invalid_json_is_a_usage_error~tests/test_config.py:test_unknown_keys_are_rejected`: same structure, different literals; merge into one table case or allow the pair (verifier)
+- `redundant tests/test_config.py:test_invalid_json_is_a_usage_error~tests/test_config.py:test_wrong_type_names_its_path`: same structure, different literals; merge into one table case or allow the pair (verifier)
+- `redundant tests/test_config.py:test_unknown_keys_are_rejected~tests/test_config.py:test_wrong_type_names_its_path`: same structure, different literals; merge into one table case or allow the pair (verifier)
+- `redundant tests/test_flows.py:test_reference_in_a_comment_does_not_count~tests/test_flows.py:test_self_reference_only_fails_rule_13`: same structure, different literals; merge into one table case or allow the pair (verifier)
+- `redundant tests/test_git_gates.py:test_unreadable_manifest_fails~tests/test_git_gates.py:test_wrong_sha_in_manifest_fails`: same structure, different literals; merge into one table case or allow the pair (verifier)
+- `redundant tests/test_tools.py:test_shellcheck_finding_fails~tests/test_tools.py:test_unreadable_line_fails`: same structure, different literals; merge into one table case or allow the pair (verifier)
+- `redundant tests/test_verify.py:test_template_script_with_images_missing~tests/test_verify.py:test_verify_script_with_images_missing`: same structure, different literals; merge into one table case or allow the pair (verifier)
 
 ## Allowed clones (rule 5)
 
@@ -73,9 +86,12 @@ None.
 | Version | Date | Decision | Reasoning |
 |---|---|---|---|
 | `v1.1.0` | 2026-12-07 | `ADOPTED` | Initial adoption at L2; the text is identical to the annotated tag and its sha256 is in its manifest. |
+| `v1.2.0` | 2026-12-08 | `ADOPTED` | G1 applies (core, §7). G2: closes skipped process, loose files, verbose prose and redundant tests. G3: `scripts/verify` VERIFIED (L3) with 21 findings fixed and 8 redundant pairs ratcheted as debt. G4: adopted with instrumentum v0.5.0. |
 
 ## Not verified yet
 
 - JavaScript/TypeScript and Go adapters (planned `cabfdf`).
 - Mutation reports (`d52240`). Rules 13–15 at run time cover the Python code only: the shell units (`scripts/verify`, templates) are audited statically.
 - Rule 5c probes only annotated pure functions: 10 of this repository are not probed (reported by `clones`).
+- Redundant cases by footprint (§7.1, L3) cover Python test cases only; shell cases are compared by structure.
+- PR descriptions and agent reports are bounded only where CI or the agent harness pipes them to `brevity --channel`.

@@ -2,5 +2,6 @@
   "sources": ["src/**/*.py"],
   "tests": ["tests/**/test_*.py"],
   "docs": ["docs/**/*.md"],
-  "hooks": ["celsius_to_fahrenheit", "fahrenheit_to_kelvin"]
+  "hooks": ["celsius_to_fahrenheit", "fahrenheit_to_kelvin"],
+  "files": {"categories": {"tooling": ["tools/*", "scripts/verify"]}}
 }

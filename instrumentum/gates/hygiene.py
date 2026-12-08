@@ -273,9 +273,12 @@ def _instruction_lines(project: Project, rel: str) -> list[tuple[int, str]]:
     return out
 
 
-def _missing_path(project: Project, target: str) -> bool:
+def _missing_path(project: Project, target: str, names: set[str]) -> bool:
+    """Whether a cited path is missing: a bare file name exists when a tracked file has it; ignored paths exist."""
     if target.startswith(("/", "~")) or "://" in target or (project.root / target).exists():
         return False
+    if "/" not in target:
+        return target not in names
     return not (project.root / ".git").exists() or _git(project.root, "check-ignore", "-q", "--no-index", target)[0] != 0
 
 
@@ -283,13 +286,16 @@ def _missing_path(project: Project, target: str) -> bool:
 #   type: governance · importance: high · effects: external · distinct_from: b3774a · verification: tests/test_base120.py · requirement: 0bd87b
 def check_references(project: Project) -> list[Finding]:
     known = _known_ids(project, _split_changelog(project)[1])
+    names = {p.rsplit("/", 1)[-1] for p in _git(project.root, "ls-files", "-z")[1].split("\0") if p}
     out = []
     for rel in dict.fromkeys((project.doc("agents"), project.doc("conformance"))):
         for n, line in _instruction_lines(project, rel):
             for token in re.findall(r"`([^`\n]+)`", line):
                 m = _PATH.match(token.strip())
                 path = (m.group("file") or m.group("dir")) if m else ""
-                if path and _missing_path(project, path):
+                if m and m.group("dir") and not path.endswith("/") and not (project.root / path.split("/")[0]).is_dir():
+                    path = ""  # `n/a`, `and/or`: a slash in a word, not a path
+                if path and _missing_path(project, path, names):
                     out.append(Finding("M12", f"{rel}:{n} {path}", "an existing path or one ignored by git", "missing",
                                        "fix the instruction or restore the file", kind="reference", key=f"{rel}:{path}"))
             for found in _REF_ID.finditer(line):

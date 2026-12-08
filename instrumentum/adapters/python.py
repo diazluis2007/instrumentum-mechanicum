@@ -150,10 +150,9 @@ def _case_asserts(fn: ast.AST, defs: dict[str, list[ast.AST]]) -> int:
 # [fn:1714dc] python-cases.list: lists the test cases of a Python test file with the requirements each cites and its complexity
 #   type: adapter · importance: medium · effects: none · distinct_from: a4c1f7 · verification: tests/test_l1.py · requirement: 0ca988,dc5a17
 def list_python_cases(text: str, citation: re.Pattern[str]) -> list[tuple[str, list[str], int, int, int]]:
-    """(name, cited requirement IDs, cyclomatic complexity, line, assertions) of every `test*` function; empty on a syntax error.
+    """(name, requirement IDs, complexity, line, assertions) of every `test*` function; empty on a syntax error.
 
-    Assertions: `assert` statements and calls named `assert*`, `fail` or `raises` in the body; when there are none, a
-    called function or method of the same file (by name, transitively) that has any makes the count 1.
+    Assertions as ADR-7: in the body, or 1 when a same-file function it calls has any.
     """
     tree = _parse(text)
     if tree is None:

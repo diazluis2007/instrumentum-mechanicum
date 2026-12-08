@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
-"""Reproducible build of instrumentum.pyz: a zipapp of the instrumentum package, standard library only.
+"""Reproducible zipapp build of instrumentum.pyz.
 
-Usage: scripts/build [--out PATH]   (default dist/instrumentum.pyz). Only PATH is written; the source tree may be read-only.
-       scripts/build --check        builds twice in a temporary directory and fails unless the bytes are identical and,
-                                    when the VERSION is released in releases-manifest.json, equal to ./instrumentum.pyz.
+Usage: scripts/build [--out PATH]  (default dist/instrumentum.pyz)
+       scripts/build --check       two identical builds, equal to a released VERSION
 """
 import json
 import hashlib

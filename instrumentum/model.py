@@ -1,5 +1,5 @@
 """The project as the gates see it: documents, tags, requirements, flows, tests and debt, parsed with the configured
-grammar (docs/ARCHITECTURE.md, «Configuration», «Tags», «Debt»). Files are read once per run; nothing is cached between runs.
+grammar (docs/ARCHITECTURE.md). Files are read once per run.
 """
 
 from __future__ import annotations
@@ -127,7 +127,7 @@ class Project:
         self._texts: dict[str, str] = {}
         self._memo: dict[str, object] = {}
 
-    # ---- files -------------------------------------------------------------------------------------------------
+    # ---- files -----------------------------------------------------------------------------------
     def text(self, rel: str) -> str:
         if rel not in self._texts:
             p = self.root / rel
@@ -153,7 +153,7 @@ class Project:
     def language(self, rel: str) -> str:
         return _language(rel, self.text(rel))
 
-    # ---- header and level ----------------------------------------------------------------------------------------
+    # ---- header and level ------------------------------------------------------------------------
     def header(self) -> dict[str, str]:
         first = (self.text(self.doc("agents")).splitlines() or [""])[0]
         m = RE_HEADER.match(first)
@@ -171,7 +171,7 @@ class Project:
         """The gates of base v1.2.0 apply (ADR-12)."""
         return self.base_at_least((1, 2, 0))
 
-    # ---- vocabulary --------------------------------------------------------------------------------------------
+    # ---- vocabulary ------------------------------------------------------------------------------
     def verbs(self) -> list[str]:
         src = self.cfg["grammar"]["verbs_from"]
         if src:
@@ -189,7 +189,7 @@ class Project:
         kw = re.escape(keyword or self.cfg["grammar"]["test_citation"])
         return re.compile(rf"^\s*(?:#|//)\s*{kw}:\s*({ID}(?:\s*,\s*{ID})*)")
 
-    # ---- requirements --------------------------------------------------------------------------------------------
+    # ---- requirements ----------------------------------------------------------------------------
     def requirements(self) -> dict[str, Requirement]:
         if "reqs" not in self._memo:
             self._memo["reqs"] = self._parse_requirements()
@@ -241,7 +241,7 @@ class Project:
         self._memo["req_problems"] = problems
         return out
 
-    # ---- tags ----------------------------------------------------------------------------------------------------
+    # ---- tags ------------------------------------------------------------------------------------
     def sources(self) -> list[str]:
         return self.glob(self.cfg["sources"])
 
@@ -298,7 +298,7 @@ class Project:
                 file=rel, line=i + 1, symbol=symbol, start=start, end=end, problems=problems))
         return out
 
-    # ---- flows ---------------------------------------------------------------------------------------------------
+    # ---- flows -----------------------------------------------------------------------------------
     def flows(self) -> list[Flow]:
         if "flows" not in self._memo:
             self._memo["flows"] = self._parse_flows()
@@ -321,7 +321,7 @@ class Project:
                             rel, i + 1, bool(f) and "spans" in f))
         return out
 
-    # ---- tests ---------------------------------------------------------------------------------------------------
+    # ---- tests -----------------------------------------------------------------------------------
     def test_files(self) -> list[str]:
         return self.glob(self.cfg["tests"])
 
@@ -359,7 +359,7 @@ class Project:
         self._memo["citations"] = out
         return out
 
-    # ---- debt ----------------------------------------------------------------------------------------------------
+    # ---- debt ------------------------------------------------------------------------------------
     def debt(self) -> list[DebtEntry]:
         if "debt" not in self._memo:
             self._memo["debt"] = self._parse_debt()

@@ -1,25 +1,6 @@
-"""graph order of instrumentum: the project graph of lex-mechanicum (§4.4, rules 16–20), derived from the standard
-grammar (ADR-3). Standard library only, Python >= 3.11.
+"""graph order of instrumentum: the two-layer project graph of lex-mechanicum (§4.4, rules 16–20, ADR-3).
 
-Stored layer (non-derivable, committed, this program is its only writer): nodes `module`, `external`, `contract`
-and `event`; edges `depends_on`, `consumes_contract`, `publishes_event`, `consumes_event` and `supersedes`.
-Derived layer (regenerated on every run, never saved): nodes `requirement`, `capability`, `flow`, `test` and `adr`;
-edges `implements`, `verifies` and `calls`, from the standard grammar (§4.1) or from `derive_command`.
-
-Usage:  instrumentum [--repo DIR] graph COMMAND …
-  fmt [--check]                          canonical form with an atomic write; --check only checks (rule 16)
-  add-node --id ID --type T --title T [--ref R] [--uuid U]
-  add-edge --from ID --rel REL --to ID
-  remove (--id ID | --edge FROM REL TO)
-  derive [--out FILE]                    derived layer as canonical JSONL
-  check                                  rules 16, 17 and 20 over the merged view
-  summary                                counts by type and relation, and the most connected nodes
-  neighbors --id ID [--dir in|out|both] [--depth 1..3] [--limit N]
-
-Configuration: `instrumentum.json` (keys `sources`, `docs`, `tests` and `graph` with `stored`, `derive_command`,
-`timeout`); without it the defaults apply.
-Failures go to stderr: «[FAIL] [rule N] object: expected …; observed …; action: …». rc 0 without failures, 1 with
-failures, 2 on invalid usage.
+Subcommands, layers and failure lines: docs/ARCHITECTURE.md, «Command-line contract».
 """
 
 from __future__ import annotations

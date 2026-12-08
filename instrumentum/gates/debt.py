@@ -48,8 +48,8 @@ def _matches(kind: str, key: str, f: Finding) -> bool:
 # [fn:776bf2] debt-ratchet.verify: compares counted observations with their ceiling and with the exact counts listed as debt (rule 11)
 #   type: governance · importance: high · effects: none · distinct_from: a04471 · verification: tests/test_trace.py · requirement: 6f21a9,0ca988
 def verify_ratchet(project: Project, kind: str, rule: str, observed: dict[str, int], ceiling: int, what: str) -> list[Finding]:
-    """Above the ceiling without an entry fails with `rule`; with an entry, above its count fails with `rule`, and any
-    other mismatch (or an observation back within the ceiling) fails with rule 11: the debt only goes down."""
+    """Over the ceiling without an entry, or over the listed count, fails with `rule`; any other mismatch fails with
+    rule 11: the debt only goes down."""
     listed = {e.key: e.count for e in project.debt() if e.kind == kind and e.count is not None}
     out = []
     for key, n in sorted(observed.items()):

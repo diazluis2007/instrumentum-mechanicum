@@ -43,7 +43,7 @@ junit_case() {
   return 0
 }
 
-# junit_write FILE SUITE: writes the recorded cases as one <testsuite>; returns 1 if FILE cannot be written.
+# junit_write FILE SUITE: writes the cases as one <testsuite>; returns 1 if FILE cannot be written.
 # [fn:74867c] junit-report.persist: writes the recorded shell test cases as one JUnit XML suite with escaped names and messages
 #   type: public_surface · importance: medium · effects: write · distinct_from: 9cf0e2 · verification: tests/test_junit.py · requirement: 90c0e5
 junit_write() {

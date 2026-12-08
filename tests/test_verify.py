@@ -9,7 +9,7 @@ from pathlib import Path
 
 import support
 from instrumentum.cli import main
-from support import ROOT, commit_all, git, run
+from support import ROOT, commit_all, git, run, write
 
 EXAMPLE = ROOT / "evals" / "examples" / "minimal-l2"
 FAKE_PODMAN = """#!/bin/sh
@@ -52,9 +52,10 @@ GREEN = "== SUMMARY {}: 1 OK, 0 FAIL, 0 SKIP ==\n"
 
 
 def example_copy(tmp: Path) -> Path:
-    """Unchanged copy of the example, committed on main."""
+    """Copy of the example committed on main, with a stand-in for the tool its verify script copies in."""
     repo = tmp / "example"
     shutil.copytree(EXAMPLE, repo, ignore=shutil.ignore_patterns("__pycache__"))
+    write(repo, {"tools/instrumentum.pyz": "stand-in\n"})
     git(repo, "init", "-q", "-b", "main")
     commit_all(repo, "initial")
     return repo
@@ -249,7 +250,8 @@ class LevelThreeExampleTest(unittest.TestCase):
         example = without_assignments((l3 / "scripts/verify").read_text(encoding="utf-8"))
         template = without_assignments((ROOT / "templates/scripts/verify").read_text(encoding="utf-8"))
         self.assertEqual(example, template)
-        self.assertEqual(support.header("L3").rsplit("|", 1)[0], (l3 / "AGENTS.md").read_text(encoding="utf-8").splitlines()[0].rsplit("|", 1)[0])
+        same = [re.sub(r"v\d+\.\d+\.\d+", "vX", h.rsplit("|", 1)[0]) for h in (support.header("L3"), (l3 / "AGENTS.md").read_text(encoding="utf-8").splitlines()[0])]
+        self.assertEqual(same[0], same[1])
 
 
 HOOK_PODMAN = """#!/bin/sh

@@ -1,6 +1,6 @@
 # Base Technical Specification — Deterministic Systems Engineering for AI Agents
 
-> **Version 1.1.0 · Public Release · 2026-12-07.** Technology- and domain-agnostic engineering standard for building, scaling, and governing systems with AI coding agents or hybrid human-AI teams. Applicable to backend services, libraries, CLIs, data/ML pipelines, infrastructure-as-code, multi-agent systems, and technical documentation. Core commandments (§2) apply universally; domain specifics live in optional modules (§3) and adaptation profiles (§13). Concrete toolchains are bound per project in `BASE-CONFORMANCE.md` (§16).
+> **Version 1.2.0 · Public Release · 2026-12-08.** Technology- and domain-agnostic engineering standard for building, scaling, and governing systems with AI coding agents or hybrid human-AI teams. Applicable to backend services, libraries, CLIs, data/ML pipelines, infrastructure-as-code, multi-agent systems, and technical documentation. Core commandments (§2) apply universally; domain specifics live in optional modules (§3) and adaptation profiles (§13). Concrete toolchains are bound per project in `BASE-CONFORMANCE.md` (§16).
 
 ---
 
@@ -8,7 +8,7 @@
 
 1. **Declaration of Adoption.** Every adopting project places the following machine-readable header in its root agent instruction file (`AGENTS.md`, `CLAUDE.md`, or equivalent—the first file loaded in any session):
    ```text
-   Mandatory-Base: v1.1.0 | Repo: <CANONICAL_GIT_URL> | Profile: <§13_Profile> | Modules: <§3_List> | Level: <L1|L2|L3> | SHA256: <12_HEX>
+   Mandatory-Base: v1.2.0 | Repo: <CANONICAL_GIT_URL> | Profile: <§13_Profile> | Modules: <§3_List> | Level: <L1|L2|L3> | SHA256: <12_HEX>
    ```
    `SHA256` is the first 12 lowercase hex characters of the SHA-256 digest of the exact `BASE-TECHNICAL-SPECIFICATION.md` text currently enforced by the project. Any local tampering or unapproved drift fails verification immediately. `Level` declares the automation maturity level (§0.8); a header without `Level` is read as `L3` (backward compatible with `v1.0.0` headers).
 2. **Permitted Adaptation:** Selecting optional modules (§3) and profile (§13); binding stack-specific tools to verification gates in `BASE-CONFORMANCE.md`; adding stricter domain rules.
@@ -30,9 +30,9 @@
 
    | Level | Gates that must be active and green (Appendix A) | Typical cost to reach |
    |---|---|---|
-   | **L1 — Foundation** | `G-SPEC` (offline hash check), `G-TEST` (budgets, zero-skip, protected oracles), `G-LINT` (pinned anti-slop rule set, §7.6), `G-HYGIENE` (secrets, changelog, zero clutter, expired flags) | One small script + existing test runner and linter |
-   | **L2 — Traceability** | L1 + `G-TRACE` (Rules 1–4, 6–11), `G-GRAPH` (Rules 16–20), `G-EVAL` (Rule 21), Rule 5a (intent collision), Rules 12–13 with **static** caller analysis only | Tag parser, graph CLI, golden scenarios |
-   | **L3 — Full** | L2 + `G-CLONE` 5b–5c (structural & behavioral clones), `G-FLOW` hybrid static + runtime reachability and span audit (Rules 13–15) | Language-specific AST, coverage, and tracing tooling |
+   | **L1 — Foundation** | `G-SPEC` (offline hash check), `G-TEST` (budgets, zero-skip, protected oracles), `G-LINT` (pinned anti-slop rule set and brevity budget, §7.6–§7.7), `G-HYGIENE` (secrets, changelog, zero clutter, zero loose files, resolvable instruction references, expired flags) | One small script + existing test runner and linter |
+   | **L2 — Traceability** | L1 + `G-TRACE` (Rules 1–4, 6–11), `G-GRAPH` (Rules 16–20), `G-EVAL` (Rule 21), `G-PROCESS` (Rules 25–26), Rule 5a (intent collision), structural redundant-case guard (§7.1), Rules 12–13 with **static** caller analysis only | Tag parser, graph CLI, golden scenarios, Git history reader |
+   | **L3 — Full** | L2 + `G-CLONE` 5b–5c (structural & behavioral clones), `G-FLOW` hybrid static + runtime reachability and span audit (Rules 13–15), footprint redundant-case guard (§7.1) | Language-specific AST, coverage, and tracing tooling |
 
    - The verdict always states its level: `VERIFIED (L1)`, `VERIFIED (L2)`, `VERIFIED (L3)`.
    - Levels only ratchet upward (Rule 11 logic). Lowering the declared level requires an ADR (`M16`).
@@ -68,7 +68,7 @@ Universal, imperative, and enforced by deterministic scripts rather than human m
 
 | # | Commandment | Automated Enforcement Mechanism |
 |---|---|---|
-| **M1** | **Requirement before code; automated end-to-end linkage.** Nothing is built without a `[req:ID]` and a verifiable acceptance oracle that fails (red) prior to implementation and passes (green) afterward. Tooling enforces `Requirement ↔ Capability ↔ Verification` links (§4). | Red-before-green check on Class C/A tasks; automated traceability linter fails on orphan code or unverified requirements. |
+| **M1** | **Requirement before code; automated end-to-end linkage.** Nothing is built without a `[req:ID]` and a verifiable acceptance oracle that fails (red) prior to implementation and passes (green) afterward. Tooling enforces `Requirement ↔ Capability ↔ Verification` links (§4). | Red-before-green commit order on Class C/A tasks (Rule 26); automated traceability linter fails on orphan code or unverified requirements. |
 | **M2** | **One capability, one owner, one ID, zero clones.** Search the capability catalog, AST clone detector, and behavioral index before writing code. Every unit ships with its `[fn:ID]` tag, test link, and requirement ID in the same commit. | Pre-creation catalog query; Type-1/2/3 AST + token MinHash + I/O behavioral clone gate (Rule 5) green before PR. |
 | **M3** | **Deterministic code for repeatable rules; validated judgment for ambiguity.** Never spend LLM tokens or human review on checks expressible as code. Whenever LLM/human judgment is used at runtime or build time, validate its output deterministically before consumption. | Single-command deterministic verifier; strict schema/invariant validation on all non-deterministic outputs. |
 | **M4** | **Degrade loudly; cap every loop and retry.** Every external dependency enforces timeouts, circuit-breaking/degraded state, and health telemetry. **Every retry, poll, recursion, or agent reasoning loop enforces an explicit finite budget (count + wall-clock timeout) whose exhaustion fails visibly.** | Fault-injection tests with dependencies down; static & runtime enforcement of loop/retry budgets. |
@@ -79,8 +79,8 @@ Universal, imperative, and enforced by deterministic scripts rather than human m
 | **M9** | **Single writer per resource & idempotent operations.** Every file, state store, table, and config namespace has a single documented writer. Setup/deploy scripts are idempotent. Timed-out or canceled workers are killed (`SIGKILL`) and confirmed dead before retry. | Ownership matrix in `ARCHITECTURE.md`; double-run idempotency gate producing zero state diff. |
 | **M10** | **Isolated branch review with surgical diffs.** All changes enter via PRs from short-lived branches cut from updated local `main`, containing strictly owned changes and zero unintended deletions or formatting noise. | CI base-branch freshness check + scoped file-ownership diff validator. |
 | **M11** | **Structured, bounded historical trace.** Every change updates the element's current state + rolling 3-change window in `CHANGELOG.md` and records a session audit distinguishing first-hand reproduced evidence from second-hand reports. | Automated `CHANGELOG.md` schema & 3-entry cap linter. |
-| **M12** | **Documents are generated views, never stale duplicates.** Catalogs, matrices, diagrams, and counts are generated deterministically from source metadata or verified on-the-fly in CI so documentation never drifts from reality. | Dry-run generator zero-diff gate + automated dead-link/citation checker. |
-| **M13** | **Atomic retirement, pre-change impact analysis & zero one-off clutter.** Retiring an element purges code, tests, configs, feature flags, graph nodes, and references in one commit, leaving a tombstone. **Every change runs upstream/downstream impact analysis first.** **Temporary scaffolding from one-off tasks (audits, migrations, benchmarks) is completely deleted upon delivering the report.** | Zero-match symbol search outside tombstones; incoming graph + cross-repo contract check; clean-tree post-audit check. |
+| **M12** | **Documents are generated views, never stale duplicates.** Catalogs, matrices, diagrams, and counts are generated deterministically from source metadata or verified on-the-fly in CI so documentation never drifts from reality. **Every path, command, and ID cited by an instruction document (`AGENTS.md`, `BASE-CONFORMANCE.md`) resolves to an existing file, executable, or element; an instruction citing something that no longer exists is obsolete and fails.** | Dry-run generator zero-diff gate + automated dead-link/citation checker over instruction documents. |
+| **M13** | **Atomic retirement, pre-change impact analysis & zero one-off clutter.** Retiring an element purges code, tests, configs, feature flags, graph nodes, and references in one commit, leaving a tombstone. **Every change runs upstream/downstream impact analysis first.** **Temporary scaffolding from one-off tasks (audits, migrations, benchmarks) is completely deleted upon delivering the report.** **Every tracked file belongs to a file category declared in `BASE-CONFORMANCE.md` (sources, tests, docs, templates, data, tooling, or a Verifier-listed exception); an unclassified tracked file is loose code and fails, so nothing escapes the gates by living outside the declared paths.** | Zero-match symbol search outside tombstones; incoming graph + cross-repo contract check; clean-tree post-audit check; file-category coverage check over every tracked file. |
 | **M14** | **Verified backup before destruction; method + environment on every metric.** Destructive actions require a restorable backup path and confirmation. Performance, size, or accuracy numbers always cite dataset, command, and hardware/container specs. | Backup verification hook; benchmark linter rejecting naked claims without reproduction commands. |
 | **M15** | **Exhaust deterministic local discovery before human escalation.** Escalate to the user solely for missing credentials, business ambiguity, or irreversible external actions—presenting one concise, decision-ready question. | Audit log records local queries/commands executed prior to escalation. |
 | **M16** | **Record architectural trade-offs and prefer reversibility.** Non-trivial design choices, external dependencies, and spec deviations are captured in lightweight ADRs favoring modular, reversible designs. | ADR linter verifying context, alternatives, consequences, and verification links. |
@@ -138,7 +138,7 @@ Declared in `AGENTS.md` (§0.1). Modules extend `M1–M16` with domain-specific 
 
 ---
 
-## 4. Universal Traceability, Anti-Duplication, Flows & Project Graph (Rules 1–24)
+## 4. Universal Traceability, Anti-Duplication, Flows, Project Graph & Process Evidence (Rules 1–26)
 
 Every project enforces an unbroken, tool-verified chain:
 `Requirement [req:ID] ──▶ Capability [fn:ID] ──▶ Flow Span [fl:ID] ──▶ Oracle/Test ──▶ Project Graph (.jsonl)`
@@ -209,6 +209,11 @@ Prevents architectural blindness by giving humans and agents an instant, zero-LL
 23. **Dynamic Remote Spec Discovery:** Project tooling provides a `spec-sync --check` command (or agent maintenance routine) that queries the canonical upstream `Repo` URL (`git ls-remote --tags` / `releases-manifest.json`) without mutating the working tree, detecting newer semantic versions (`vMAJOR.MINOR.PATCH`) and fetching structured release deltas. **A tag counts as a release only if it is listed in `releases-manifest.json` with a matching `sha256_12`**; stray or legacy tags are ignored. `spec-sync` is the only networked governance command and is never part of `./scripts/verify`, which runs offline (§7.4, §8).
 24. **Evidence-Based Upgrade Reasoning & Non-Regression Gate:** An agent never upgrades `Mandatory-Base` blindly nor ignores upstream evolution: every detected release is evaluated against the **4-Gate Upgrade Reasoning Protocol (§16.2)** in an ephemeral sandbox branch, resulting either in a `VERIFIED` non-breaking migration PR or a logged `EVALUATED-SKIPPED` / `DEFERRED` decision entry in `BASE-CONFORMANCE.md`.
 
+### 4.6 Process Evidence & Instruction Liveness (Rules 25–26)
+An agent can solve a task while skipping the instructions, scripts, or steps the project prescribes; the final tree then hides whether code is dead, obsolete, or loose. An agent's statement that it followed a process is untrusted (`M7`, `A4`): only artifacts left in the repository prove it. Every mandatory step therefore leaves a checkable artifact or is declared review-only.
+25. **Instruction-to-Gate Binding (Zero Obsolete Instructions):** Every top-level list item of the instruction sections of `AGENTS.md` (all sections unless `BASE-CONFORMANCE.md` declares which) carries on its first line a binding `` `gate: <NAME>[, <NAME>]` `` naming the gates or summaries of `./scripts/verify` that check it, or `` `gate: review-only` ``. Verification fails when an item has no binding or names a gate the project's verification does not produce (an obsolete instruction). The count of `review-only` items is printed with the verdict so unenforced process stays visible; converting one into a gate is the way to stop agents from skipping it.
+26. **Red-Before-Green Commit Order:** On a branch, every requirement first cited by a capability tag (`requirement:`) added in the branch must be cited (`req: <ID>`) by a test or `evals/` case added in a strictly earlier commit of the same branch. Class P changes add no tags and are exempt. The check reads the branch history since its merge-base with `main` and runs before merge (squash merges erase the order). That the earlier test actually failed is shown by the deliberate-alteration evidence of the PR (§9.5) and judged by the Verifier.
+
 ---
 
 ## 5. Systems Lifecycle (V-Model with Golden Validation)
@@ -250,6 +255,10 @@ AI agents notoriously game naive test metrics—generating thousands of slow, re
    - **Anti-Stuffing Complexity Cap:** Each test function must maintain **Cyclomatic Complexity `≤ 3`** (no nested loops or complex branching logic inside tests; parameterized table rows represent distinct equivalence partitions, capped at `≤ 8` rows per table).
    - **Runtime Budget:** Individual unit tests execute in **`≤ 500 ms`**; integration flow tests in **`≤ 5 s`**. Full suite wall-clock duration is tracked, and regressions `> 20%` without corresponding codebase growth flag debt.
    - **Zero-Case Guard:** Any test file executing `0` assertions or `0` test cases fails immediately.
+   - **Redundant-Case Guard:** Two test cases of the same layer citing the same requirement must not verify the same thing.
+     - *Structural (from `L2`):* cases whose bodies, normalized as in Rule 5b (identifiers, literals, comments, and formatting stripped), reach similarity `≥ 0.85` fail; cases that differ only in literal values belong in one parameterized table (`≤ 8` rows).
+     - *Footprint (from `L3`):* cases with an identical per-case execution footprint (executed lines, or observed `[fn:ID]` units when only call traces are available, Rule 15) fail.
+     - Intentional pairs are listed by the Verifier with a distinct-partition rationale in `BASE-CONFORMANCE.md`; a listed pair that is no longer redundant fails. Which case of a pair is deleted is decided by mutation dominance (§10.2).
 2. **Equivalence Partitioning & Property-Based Testing (PBT):**
    - Never write separate unit tests for individual struct fields or trivial happy-path variations. Combine assertions for one behavior, and use **Property-Based Testing** (e.g., Hypothesis, fast-check, proptest) to verify invariants across hundreds of generated inputs inside **one concise test case**.
 3. **Protected Oracles (`M6`):**
@@ -262,6 +271,22 @@ AI agents notoriously game naive test metrics—generating thousands of slow, re
    - Every project binds in `BASE-CONFORMANCE.md` a pinned (name + version) static rule set for its languages that rejects low-evidence AI-generated patterns (dead parameters, swallowed errors, redundant comments, needless indirection, unchecked casts, and similar), and runs it offline inside `./scripts/verify`.
    - Findings fail the verdict; findings present at adoption go to the Rule 11 debt list. Disabling a rule requires a Verifier entry in `BASE-CONFORMANCE.md` with justification.
    - `G-LINT` targets *quality patterns*; it complements but never replaces the anti-duplication gate (Rule 5), which targets *clones*.
+7. **Brevity Budget (`G-LINT`):**
+   - Prose written by agents is bounded in length so it stays reviewable. Length is the deterministic part of concision; redundancy and clarity remain review findings (`A2`).
+   - Default ceilings, bound in `BASE-CONFORMANCE.md` (raising one requires a Verifier entry with justification):
+
+     | Channel | Default ceiling | Exclusions | Checked by |
+     |---|---|---|---|
+     | Code comment line | `≤ 100` chars | `[fn:ID]`/`[fl:ID]` tag lines (own `≤160` summary cap) and `req:` citations | `./scripts/verify` |
+     | Consecutive comment block | `≤ 3` lines | Tag blocks, license headers | `./scripts/verify` |
+     | Docstring / doc comment | `≤ 200` chars | — | `./scripts/verify` |
+     | Commit subject | `≤ 72` chars | — | `./scripts/verify`, commits since the merge-base with `main` |
+     | Commit body | `≤ 400` chars | Trailers (`Oracle-authorized-by:`, etc.) | `./scripts/verify`, same commits |
+     | PR description | `≤ 1500` chars | Literal `./scripts/verify` output and §9.6 evidence blocks | Stdin check in CI or the agent harness before publishing |
+     | Agent final report to a human | `≤ 800` chars | Literal command output the human asked for | Stdin check in the agent harness; `review-only` (Rule 25) where the harness cannot run it |
+
+   - Detail that exceeds a ceiling moves to the artifact designed for it (ADR, `docs/audits/` report, requirement text) and is linked, never inlined.
+   - Findings present at adoption go to the Rule 11 debt list; commits older than the branch's merge-base are never checked.
 
 ---
 
@@ -289,7 +314,7 @@ AI agents notoriously game naive test metrics—generating thousands of slow, re
 ### 10.1 Living Repository Documents
 | Artifact | Role | Anti-Drift Mechanism |
 |---|---|---|
-| `AGENTS.md` | Entrypoint for AI agents: `Mandatory-Base` line + selective loading + guardrails | Hash & tag checked by Rule 22/23 |
+| `AGENTS.md` | Entrypoint for AI agents: `Mandatory-Base` line + selective loading + guardrails | Hash & tag checked by Rule 22/23; every instruction bound to a gate or `review-only` (Rule 25); cited paths, commands, and IDs resolve (`M12`) |
 | `BASE-CONFORMANCE.md` | Binds commands, vocabularies, ceilings, debt ratchet, & upstream eval log (§16) | Validated by conformance gate |
 | `README.md` | Purpose, quickstart, `[req:ID]` specification, high-importance `[fn:ID]`s | Citation & ID check (Rules 4, 9) |
 | `ARCHITECTURE.md` | Boundaries, invariants, ownership table, external contract manifest | Invariant-to-test link check |
@@ -301,9 +326,9 @@ AI agents notoriously game naive test metrics—generating thousands of slow, re
 ### 10.2 Deterministic Test Pruning Protocol
 Executed whenever test runtime creeps upward or redundant coverage is suspected:
 1. **Baseline Capture:** Record total cases, wall-clock seconds, line/branch coverage, and mutation kill score.
-2. **Candidate Discovery:** Flag duplicate test names/AST bodies, overlapping coverage footprints, and double-invoked CI targets.
+2. **Candidate Discovery:** Flag duplicate test names/AST bodies, overlapping coverage footprints, and double-invoked CI targets (automated by the Redundant-Case Guard of §7.1 from `L2`).
 3. **Equivalence & Layer Check:** Keep distinct architectural layers (1 boundary integration flow test + 1 property/unit edge-case test); mark intentional pairs in the allowlist.
-4. **Mutation Dominance Retention:** Between redundant tests, retain the one that kills strictly more code mutations in shorter runtime; purge the weaker test and its orphan fixtures (`M13`).
+4. **Mutation Dominance Retention:** Between redundant tests, retain the one that kills strictly more code mutations in shorter runtime; purge the weaker test and its orphan fixtures (`M13`). The per-test kill report comes from a pinned mutation tool when one is bound in `BASE-CONFORMANCE.md` (optional at every level); without one, the Verifier decides and records the reason in the deletion commit.
 5. **Post-Prune Gate:** Confirm `cases_after < cases_before`, `time_after < time_before`, `mutation_score_after >= mutation_score_before`, and full `VERIFIED` status.
 
 ### 10.3 Zero-Clutter One-Off Task Closure (Audits, Benchmarks, Migrations)
@@ -359,10 +384,10 @@ def validate_reminder_time(ts: int, now: int) -> Result[int, str]: ...
 ## 12. Operational Checklists
 
 - **Repository Bootstrap (L1):** `AGENTS.md` with `Mandatory-Base`, `Level` & `SHA256` · `BASE-CONFORMANCE.md` configured · rootless offline `./scripts/verify` working with `G-SPEC`, `G-TEST`, `G-HYGIENE`.
-- **Raise to L2:** tag parser and generated catalog · `graph-cli` with stored layer `docs/project-graph.jsonl` + `.gitattributes` `merge=union` · module list declared · `evals/` folder with golden scenarios.
-- **Raise to L3:** structural/behavioral clone tooling · runtime coverage + span audit for flows.
+- **Raise to L2:** tag parser and generated catalog · `graph-cli` with stored layer `docs/project-graph.jsonl` + `.gitattributes` `merge=union` · module list declared · `evals/` folder with golden scenarios · every `AGENTS.md` instruction bound to a gate or `review-only` (Rule 25) · red-before-green commit order check (Rule 26).
+- **Raise to L3:** structural/behavioral clone tooling · runtime coverage + span audit for flows · per-case footprint redundancy.
 - **Pre-Implementation (Class C/A):** `[req:ID]` exists (`planned` or `active`) · catalog + available clone search run · impact query inspected (`graph-cli neighbors --dir in` at `L2+`, reference search at `L1`) · failing red test/oracle defined by Verifier.
-- **Pre-PR / Integration:** Rebased/merged updated `main` · zero edits to protected oracles · `./scripts/verify` returns `VERIFIED (Ln)` · active gates green (zero dead code, zero clones, `≤5` cases per requirement per layer, `CCN ≤ 3`, spans matched, stored graph synced, module DAG acyclic) · `CHANGELOG.md` updated (`≤3` bullets/element) · zero leftover temp files/scripts · secret scan clean.
+- **Pre-PR / Integration:** Rebased/merged updated `main` · zero edits to protected oracles · `./scripts/verify` returns `VERIFIED (Ln)` · active gates green (zero dead code, zero clones, `≤5` cases per requirement per layer, `CCN ≤ 3`, spans matched, stored graph synced, module DAG acyclic) · `CHANGELOG.md` updated (`≤3` bullets/element) · zero leftover temp files/scripts · zero loose files outside declared categories · comments, commits, and PR description within the brevity budget (§7.7) · secret scan clean.
 - **Dynamic Spec Sync Check:** Query upstream `Repo` tags · run **4-Gate Upgrade Reasoning Protocol (§16.2)** · apply in sandbox branch or log reasoned `SKIPPED`/`DEFERRED` entry.
 
 ---
@@ -382,12 +407,14 @@ def validate_reminder_time(ts: int, now: int) -> Result[int, str]: ...
 
 ## 14. Problems Solved vs. Ad-Hoc AI Coding
 
-| Common AI-Agent Pathology | Engineering Mechanism in `v1.1.0` | Industry Standard Leveraged |
+| Common AI-Agent Pathology | Engineering Mechanism in `v1.2.0` | Industry Standard Leveraged |
 |---|---|---|
 | **Silent Duplication** (clones disguised under new names or different syntax) | Rule 5: `object.verb` collision + AST Type-1/2/3 & MinHash token clones + Behavioral I/O probing | AST Normalization, LSH MinHash, Behavioral Equivalence |
 | **Ghost Code & Dead Files** (tested functions with zero real callers) | Rule 13 & 15: Hybrid Static + Coverage production-caller check + runtime span flow verification | LSP/Tree-sitter Call Graphs + OpenTelemetry Spans |
 | **Purpose Drift** (code passes unit tests while failing real user intent) | M1 + M6 + Rule 21: Protected acceptance oracles + independent test author + Phase-8 `evals/` | ISO 15288 V-Model + Golden Dataset / Metamorphic Testing |
-| **Runaway Test Bloat** (6,000+ slow permutation tests; stuffed assertions) | §7: `≤5` cases per requirement per layer + `CCN ≤ 3` complexity cap + `500ms` budget + Property-Based Testing | Equivalence Partitioning + Property-Based Testing (PBT) |
+| **Runaway Test Bloat** (6,000+ slow permutation tests; stuffed assertions; redundant cases) | §7: `≤5` cases per requirement per layer + `CCN ≤ 3` complexity cap + `500ms` budget + Property-Based Testing + Redundant-Case Guard (structural and footprint) + mutation-dominance pruning (§10.2) | Equivalence Partitioning + PBT + Coverage Footprints + Mutation Testing |
+| **Skipped Process & Obsolete Instructions** (task solved while bypassing prescribed steps or scripts; instructions citing what no longer exists) | Rules 25–26: every instruction bound to a gate or declared `review-only`, red-before-green commit order; `M12` resolvable instruction references; `M13` zero loose files outside declared categories | Policy-as-Code + Git History Audit |
+| **Verbose Comments & Reports** (paragraph comments, essay commits, long PRs and agent reports) | §7.7 brevity budget per channel with debt ratchet | Commit-message conventions + documentation linters |
 | **Broken Dependents & Context Blindness** | Rules 16–20: two-layer Project Graph (stored non-derivable edges + derived view) with bounded `--dir in` impact queries | Canonical JSONL Property Graphs + Git union merge + Contract Testing |
 | **Abandoned Audit/Migration Clutter** | M13 & §10.3: Mandatory zero-remnant purge upon delivering dated one-off reports | Immutable Audit Logs + Ephemeral Environments |
 | **Low-Quality AI Patterns ("slop")** (swallowed errors, dead parameters, redundant comments, needless indirection) | §7.6 `G-LINT`: pinned anti-slop static rule set run offline in `verify`, with debt ratchet | Language-specific lint rule sets (e.g., Oxlint/ESLint anti-slop plugins) |
@@ -403,6 +430,8 @@ def validate_reminder_time(ts: int, now: int) -> Result[int, str]: ...
 - **Reflection & Eval:** Heavily dynamic string-based reflection (`eval`, dynamic plugin loading) weakens static analysis; projects using dynamic plugins must register them explicitly in `BASE-CONFORMANCE.md` entrypoints and cover them via runtime `[fl:ID]` integration suites.
 - **Gates Below the Declared Level:** At `L1` and `L2`, the obligations whose gates are not yet automated (§0.8) depend on Verifier review; `VERIFIED (L1)` certifies only what its active gates check.
 - **Lint Rule Sets Are Language-Bound and Opinionated:** `G-LINT` quality depends on the bound rule set; the specification fixes the mechanism (pinning, offline run, ratchet, justified exceptions), not the rules.
+- **Brevity Measures Length, Not Quality:** the brevity budget (§7.7) bounds length deterministically; a short comment can still be redundant or wrong, which remains a review finding. PR descriptions and agent reports live outside the repository, so their ceilings bind only where CI or the harness pipes them to the check.
+- **Process Evidence Proves Artifacts, Not Intent:** Rules 25–26 prove that each instruction has a gate and that a citing test preceded the code; `review-only` instructions still depend on review, and a squash merge before the check erases the commit order.
 - **Visual Evidence Is Not an Oracle:** screenshots and recordings (§9.6) help humans judge intent but are not deterministic; behavior they show must also be covered by tests or `evals/`.
 - **Union Merge Semantics:** `merge=union` keeps both sides of a conflicting hunk, so it can resurrect a record deleted on one branch; the post-merge schema and staleness checks (Rules 17, 20) catch such records but cannot decide which branch was right—that remains a review decision.
 
@@ -411,7 +440,7 @@ def validate_reminder_time(ts: int, now: int) -> Result[int, str]: ...
 ## 16. Conformance, Dynamic Upstream Sync Protocol & Release History
 
 ### 16.1 Project Conformance (`BASE-CONFORMANCE.md`)
-Every adopting repository maintains `BASE-CONFORMANCE.md` mapping `M1–M16`, active modules, closed vocabularies, granularity, container flags, **shrinking legacy debt lists** (Rule 11), and the **Upstream Spec Evaluation Log**.
+Every adopting repository maintains `BASE-CONFORMANCE.md` mapping `M1–M16`, active modules, closed vocabularies, granularity, file categories (`M13`), brevity ceilings (§7.7), instruction sections (Rule 25), allowed redundant test pairs (§7.1), container flags, **shrinking legacy debt lists** (Rule 11), and the **Upstream Spec Evaluation Log**.
 
 ### 16.2 Dynamic Upstream Spec Discovery & 4-Gate Agent Reasoning Protocol
 To ensure adopting projects continuously benefit from specification improvements without suffering blind breaking changes or relying on hardcoded local paths:
@@ -429,10 +458,11 @@ To ensure adopting projects continuously benefit from specification improvements
 ### 16.3 Semantic Versioning & Cryptographic Tag Sealing
 - **Versioning (`SemVer`):** `MAJOR` = incompatible change to core commandments `M1–M16` or tag grammar; `MINOR` = new optional rules, modules, or non-breaking capabilities; `PATCH` = clarifications, templates, and typo fixes.
 - **Immutable Release Tagging:** Every public release is sealed with an annotated Git tag carrying the exact 12-char SHA-256 of `BASE-TECHNICAL-SPECIFICATION.md`, and is listed in `releases-manifest.json` with the same digest (Rule 23):
-  `git tag -a v1.1.0 -m "v1.1.0 sha256:$(git show HEAD:BASE-TECHNICAL-SPECIFICATION.md | sha256sum | cut -c1-12)"`
+  `git tag -a v1.2.0 -m "v1.2.0 sha256:$(git show HEAD:BASE-TECHNICAL-SPECIFICATION.md | sha256sum | cut -c1-12)"`
 
 | Version | Date | Release Notes |
 |---|---|---|
+| **1.2.0** | 2026-12-08 | **Process & Brevity Release.** Redundant-Case Guard in `G-TEST` (structural from `L2`, footprint from `L3`) deciding pruning by mutation dominance where a mutation tool is bound, otherwise by the Verifier (§7.1, §10.2); brevity budget per channel in `G-LINT` (comments, docstrings, commits, PRs, agent reports) (§7.7); resolvable instruction references (`M12`) and zero loose files outside declared categories (`M13`) in `G-HYGIENE`; new `G-PROCESS` gate with instruction-to-gate binding (Rule 25) and red-before-green commit order (Rule 26) at `L2` (§4.6). |
 | **1.1.0** | 2026-12-07 | **Feasibility & Consistency Release.** Automation maturity levels `L1–L3` with level-qualified verdicts (§0.8); two-layer Project Graph storing only non-derivable records, with `merge=union` and canonical-form check (§4.4, `M12`); acyclicity enforced at module level, capability recursion allowed under `M4`; requirement `status` (`planned`/`active`/`retired`) so features ship across PRs; per-requirement test budget replacing the per-file ceiling; default tag granularity (public surface, effects, importance); changelog no longer a hand-kept capability catalog; Rule 5c probe hardened against boundary-only false positives; offline `verify` separated from networked `spec-sync`, which only trusts manifest-listed tags. Also adds `G-LINT` anti-slop static gate at `L1` (§7.6), reproducible change evidence in PRs (§9.6), ordered back-pressure loop (`A8`), forward-pressure intake as `planned` requirements (`A9`), optional flagged rollout with expiring flags (`O6`, `M13`), and external context sources as linked provenance only (§10.1). |
 | **1.0.0** | 2026-12-05 | **Initial Public Release.** Unified core commandments (`M1–M16`), domain modules (`S, I, A, O, D, T`), proportional change tiers (`Class P/C/A`), 24 automated verification rules (universal `[fn:ID]` tags, AST + MinHash + Behavioral I/O anti-duplication, OpenTelemetry-style `[fl:ID]` span flows, hybrid static+dynamic dead-code elimination, conflict-free `.jsonl` Project Graph, Phase-8 Golden `evals/`), multi-dimensional test sobriety (`≤5` cases/file, `CCN ≤ 3`, PBT), and the 4-Gate Dynamic Upstream Agent Reasoning Protocol. |
 
@@ -447,7 +477,8 @@ To ensure adopting projects continuously benefit from specification improvements
 | **G-CLONE** | `M2, R5a–5c` | `object.verb` collisions (5a, from L2) + normalized AST Type-1/2/3 & MinHash token clones + seeded pure-function I/O vector probes (5b–5c, L3). | L2 / L3 |
 | **G-FLOW** | `M5, M13, R12–15` | Flow node integrity and static production-caller check (L2); runtime coverage union and `[fl:ID]` span audit without internal mocks (L3). | L2 / L3 |
 | **G-GRAPH** | `M9, M13, R16–20` | Canonical form of the stored layer, per-layer edge vocabulary, no derivable edges stored, staleness, zero secrets, and module DAG acyclicity. | L2 |
-| **G-TEST** | `M5, M6, §7` | Enforces `≤5` cases per requirement per layer (per-file fallback), `CCN ≤ 3` per test, runtime cap, `>0` assertions, zero skips, and Git diff protection on oracles/`evals/`. | L1 |
+| **G-TEST** | `M5, M6, §7, §10.2` | Enforces `≤5` cases per requirement per layer (per-file fallback), `CCN ≤ 3` per test, runtime cap, `>0` assertions, zero skips, and Git diff protection on oracles/`evals/` (L1); structural redundant cases (L2); footprint redundant cases (L3); per-test mutation kill report for pruning where a mutation tool is bound (any level). | L1 / L2 / L3 |
 | **G-EVAL** | `Phase 8, I5, R21` | Executes deterministic Golden Validation Suite (`evals/`) and metamorphic invariants inside rootless `--network=none` container. | L2 |
-| **G-LINT** | `M3, §7.6` | Pinned language anti-slop static rule set run offline; findings fail unless listed in Rule 11 debt or Verifier-justified exceptions. | L1 |
-| **G-HYGIENE** | `M8, M11, M13, §10, O6` | Secret scanner, `CHANGELOG.md` `≤3`-entry linter and ID-existence check (Rule 3), expired feature-flag check (`O6`), and post-audit zero-clutter check. | L1 |
+| **G-LINT** | `M3, §7.6, §7.7` | Pinned language anti-slop static rule set run offline, plus the brevity budget per channel; findings fail unless listed in Rule 11 debt or Verifier-justified exceptions. | L1 |
+| **G-HYGIENE** | `M8, M11, M12, M13, §10, O6` | Secret scanner, `CHANGELOG.md` `≤3`-entry linter and ID-existence check (Rule 3), expired feature-flag check (`O6`), post-audit zero-clutter check, file-category coverage of every tracked file (`M13`), and resolution of paths, commands, and IDs cited by instruction documents (`M12`). | L1 |
+| **G-PROCESS** | `M1, M6, R25–26` | Every `AGENTS.md` instruction bound to an existing gate or `review-only` (count printed with the verdict); red-before-green commit order on the branch since its merge-base. | L2 |

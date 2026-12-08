@@ -16,8 +16,8 @@ _SCALARS = {"int", "float", "str", "bool", "None"}
 _BOUNDARY = {"int": [0, 1, -1, 2**31 - 1, -(2**31)], "float": [0.0, 1.0, -1.0, 0.5, 1e300], "str": ["", "a", " ", "ñ", "0"],
              "bool": [True, False], "None": [None]}
 
-# Runs in a separate interpreter: imports each module by path, calls every function on every input with a time limit per
-# call (an expired call marks the rest of that function as timed out) and prints one JSON document.
+# Separate interpreter: imports each module by path and calls every function on every input
+# with a per-call time limit (an expired call times out the rest); prints one JSON document.
 _RUNNER = r'''
 import copy, importlib.util, json, signal, sys
 job = json.load(sys.stdin)
@@ -164,8 +164,8 @@ def _candidates(project: Project) -> tuple[dict[tuple, list[tuple[str, str, int]
 
 
 def _same(a: list | str, b: list | str, n_boundary: int) -> bool:
-    """Equal outputs on every input, and at least two different values among the generated ones: agreement on boundary
-    inputs, or one constant answer to every generated input, means the probe never reached the behaviour."""
+    """Equal outputs on every input and at least two distinct generated values; otherwise the probe never reached the
+    behaviour."""
     if isinstance(a, str) or isinstance(b, str) or a != b:
         return False
     values = {json.dumps(x) for x in a[n_boundary:] if not (isinstance(x, str) and x.startswith("!"))}

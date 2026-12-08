@@ -182,7 +182,7 @@ class HygieneTest(Base):
 
     def test_instruction_paths_must_exist(self):
         # req: 0bd87b
-        body = "\nRun `scripts/gone.sh`, read `src/app.py`, scratch in `.tmp/`, see `object.verb`.\n"
+        body = "\nRun `scripts/gone.sh`, read `src/app.py` and `app.py`, scratch in `.tmp/`, see `object.verb`, `n/a`.\n"
         files = {"AGENTS.md": agents("L1", body), ".gitignore": "__pycache__/\n*.pyc\n.tmp/\n"}
         _, _, err = self.check("L1", files)
         found = with_rule(err, "M12")

@@ -23,9 +23,12 @@ GIT_ENV = {
     "GIT_CONFIG_GLOBAL": "/dev/null",
 }
 
-SPEC_SHA = hashlib.sha256(
-    (ROOT / "docs/base-spec/BASE-TECHNICAL-SPECIFICATION.md").read_bytes()
-).hexdigest()[:12]
+# Fixtures declare base v1.1.0: the adopted copy with its version line set to 1.1.0 (test_base120 builds v1.2.0 ones).
+SPEC_TEXT = re.sub(
+    r"^> \*\*Version \d+\.\d+\.\d+", "> **Version 1.1.0",
+    (ROOT / "docs/base-spec/BASE-TECHNICAL-SPECIFICATION.md").read_text(encoding="utf-8"), count=1, flags=re.M,
+)
+SPEC_SHA = hashlib.sha256(SPEC_TEXT.encode("utf-8")).hexdigest()[:12]
 
 
 def run(argv: list[str], repo: Path | None = None, stdin: str = "", main=None) -> tuple[int, str, str]:
@@ -132,7 +135,7 @@ def valid_files(level: str = "L2") -> dict[str, str]:
         "| Version | Date | Decision | Reasoning |\n|---|---|---|---|\n"
         "| `v1.1.0` | 2026-12-07 | `ADOPTED` | sample |\n"
     )
-    spec = (ROOT / "docs/base-spec/BASE-TECHNICAL-SPECIFICATION.md").read_text(encoding="utf-8")
+    spec = SPEC_TEXT
     return {
         "instrumentum.json": '{"sources": ["src/*.py"], "docs": ["docs/*.md"], "tests": ["tests/test_*.py"]}',
         "docs/base-spec/BASE-TECHNICAL-SPECIFICATION.md": spec,

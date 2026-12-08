@@ -1,6 +1,6 @@
-"""Configuration: `instrumentum.json` over the defaults of the standard grammar (docs/ARCHITECTURE.md, «Configuration»).
+"""Configuration: `instrumentum.json` over the standard-grammar defaults (docs/ARCHITECTURE.md).
 
-Unknown keys and values of the wrong type are errors, so that a typo never silently disables a gate.
+Unknown keys and wrong types are errors, so a typo never silently disables a gate.
 """
 
 from __future__ import annotations

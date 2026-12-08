@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Verification of this project in one command, hermetic and offline (lex-mechanicum v1.1.0, §7.4), with a two-state verdict.
+# Verification of this project in one command, hermetic and offline (lex-mechanicum v1.2.0, §7.4), with a two-state verdict.
 #   scripts/verify            everything in ephemeral unprivileged containers, read-only tree and --network none
 #   scripts/verify --prepare  with network, once: builds the verification image and pulls the lint and secret images
 # Prints only summaries, failures and the verdict (VERIFIED (Ln) or UNVERIFIED (Ln), Ln being the level of AGENTS.md).

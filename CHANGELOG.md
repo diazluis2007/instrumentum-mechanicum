@@ -51,7 +51,7 @@ The `dominance` order uses limited mutation to decide disputed test pairs.
 
 **Current state:** Adoption of lex-mechanicum v1.4.0 at L3. The contract and the configuration schema are in `docs/ARCHITECTURE.md`. Requirements and ADR-1 to ADR-14. A general guide for the migration from governance code of each project. MIT license. All text uses ASD-STE100 Simplified Technical English, except `README.es.md`.
 **Latest changes:**
-- 2026-12-10 · changed: All documents use ASD-STE100 Simplified Technical English. `README.es.md` is the only Spanish file (ADR-4). `AGENTS.md` gets the language instruction.
+- 2026-12-10 · changed: Release v0.7.1 (ADR-4 amended). All documents use ASD-STE100 Simplified Technical English. `README.es.md` is the only Spanish file (ADR-4). `AGENTS.md` gets the language instruction.
 - 2026-12-08 · changed: Release v0.7.0 (ADR-14). This repository adopts base v1.4.0. The impact trailer is bound to `process`, and the iteration on part of the suite is review-only.
 - 2026-12-08 · changed: Release v0.6.0 (ADR-13). This repository adopts base v1.3.0. `d52240` is retired. The overviews and the contract describe `dominance`.
 

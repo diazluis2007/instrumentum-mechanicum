@@ -8,9 +8,11 @@
 
 Python >= 3.11, solo biblioteca estándar. Las herramientas de terceros (ruff, shellcheck, gitleaks, …) nunca son instaladas ni ejecutadas por instrumentum: `scripts/verify` las ejecuta en contenedores con versión fijada y envía su salida a él.
 
+El texto de este repositorio usa el inglés técnico simplificado ASD-STE100. La única excepción es este archivo, `README.es.md`, versión en español de `README.md` (ADR-4).
+
 ## Inicio rápido (adopción de un proyecto)
 
-Detalle completo: [`templates/README.es.md`](./templates/README.es.md) (en inglés: [`templates/README.md`](./templates/README.md)).
+Detalle completo (en inglés): [`templates/README.md`](./templates/README.md).
 
 1. Copie `instrumentum.pyz` de una etiqueta de versión a `tools/instrumentum.pyz` (`curl -fsSL https://raw.githubusercontent.com/diazluis2007/instrumentum-mechanicum/vX.Y.Z/instrumentum.pyz -o tools/instrumentum.pyz`). El `sha256sum` del archivo debe empezar por el `sha256_12` de esa versión en `releases-manifest.json` (y en el mensaje de la etiqueta). Nunca lo edite.
 2. Escriba `instrumentum.json` en la raíz (parta de `templates/instrumentum.json`); liste en `hooks` las funciones que solo llama código de fuera (la API pública de una biblioteca, puntos de entrada). Las claves desconocidas son errores. Opcionalmente fije la herramienta con la clave `tool`.
@@ -108,7 +110,7 @@ Resumen de [`AGENTS.md`](./AGENTS.md):
 - `docs/project-graph.jsonl` solo cambia mediante `instrumentum graph`.
 - Un commit que edita una capacidad existente lleva la línea `Impact:` de `graph impact`; itere con las pruebas de `graph impact --tests` y cierre con `scripts/verify`.
 - Todo lo que ejecuta código se ejecuta en un contenedor efímero, sin privilegios de root y sin red.
-- Todo está en inglés, excepto las versiones en español `README.es.md` y `templates/README.es.md` (ADR-4).
+- Todo el texto usa el inglés técnico simplificado ASD-STE100; la única excepción es `README.es.md`, la versión en español de `README.md` (ADR-4).
 
 ## Publicación de una versión
 

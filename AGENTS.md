@@ -2,44 +2,45 @@ Mandatory-Base: v1.4.0 | Repo: https://github.com/diazluis2007/lex-mechanicum.gi
 
 # AGENTS.md — instrumentum-mechanicum
 
-> Line 1 declares the base: lex-mechanicum v1.1.0, profile Library / SDK / CLI, module S, level **L3** (ADR-11). The enforced copy is in `docs/base-spec/`; `instrumentum check` compares its sha256 offline (rule 22). M1–M16 are binding. Do not load the whole specification: always §0–§2, module S and the summary of §4; §5–§6 when planning, §7–§8 when coding and testing, §9–§12 when integrating or reviewing versions. Concrete bindings: `BASE-CONFORMANCE.md`. Contract: `docs/ARCHITECTURE.md`.
+> Line 1 declares the base: lex-mechanicum v1.4.0, profile Library / SDK / CLI, module S, level **L3** (ADR-11). The enforced copy is in `docs/base-spec/`. `instrumentum check` compares its sha256 offline (rule 22). M1–M16 are mandatory. Do not load the full specification. Always read §0–§2, module S and the summary of §4. Read §5–§6 for planning and §7–§8 for code and tests. Read §9–§12 for integration and for reviews of versions. The concrete bindings are in `BASE-CONFORMANCE.md`. The contract is in `docs/ARCHITECTURE.md`.
 
-`instrumentum` is the single toolset of lex-mechanicum: one artifact (`instrumentum.pyz`) plus `instrumentum.json` and `templates/` give any project the gates of its level without writing governance code. Everything is in English; the only exceptions are the Spanish versions `README.es.md` and `templates/README.es.md`, each kept in step with its English pair (ADR-4).
+`instrumentum` is the single toolset of lex-mechanicum. One artifact (`instrumentum.pyz`), `instrumentum.json` and `templates/` give a project the gates of its level. The project does not write governance code. All text uses ASD-STE100 Simplified Technical English. The only exception is `README.es.md`, the Spanish version of `README.md`. Keep the two files equivalent (ADR-4).
 
 ## How work is done
 
-1. **Change class (§0.7):** P → tests and gates green; C (new or changed capability or flow) → requirement, `instrumentum graph neighbors --id fn:ID --dir in` (pasted into every brief of a slice that edits that ID), search for duplicates, test budget; A (public contract: orders, configuration keys, JSONL, failure text, templates) → an ADR in `docs/REQUIREMENTS.md` as well. `gate: review-only`
-2. **Criterion first (M1, M6):** requirement `[req:ID]` in `docs/REQUIREMENTS.md` and a test in `tests/` (or a scenario in `evals/`) that cites it with `# req: ID` at the start of a line inside the test, red before producing, in its own commit. Whoever writes code does not write its tests and does not edit `tests/`, `evals/` or the requirements: a commit that touches them carries `Oracle-authorized-by: <verifier>`. `gate: process, oracles`
-3. **Capability tag (§4.1):** every top-level function of the sources whose name does not start with `_` carries its two-line tag in the standard grammar, with an ID from `instrumentum id`, a verb of the vocabulary, honest `effects`, a test file that reaches it, and a place in a flow of `docs/ARCHITECTURE.md` (unless it is `public_surface`). The `high` ones are listed in `README.md` and `README.es.md`. `gate: trace, flows`
-4. **Deliberate alteration:** every new oracle is turned red on purpose once (break what it guards, see it fail, restore) before it is trusted. `gate: review-only`
-5. **One offline verification command:** `scripts/verify` (once, with network: `scripts/verify --prepare`) ends in `VERIFIED (L3)` or `UNVERIFIED (L3)`. Never pipe it into `tail` before a commit: check the verdict line and the exit code. Up to 3 rounds; then deliver with the last diagnosis. `gate: review-only`
-6. **Own graph with the tool:** `docs/project-graph.jsonl` only changes through `instrumentum graph add-node|add-edge|remove`, in the same commit as its motive. `gate: graph`
-7. **Own branch** from `main`; never push, merge into `main` or push tags without the owner's explicit authorization; never force push; a published tag never moves. Without a git identity, set `GIT_AUTHOR_*`/`GIT_COMMITTER_*` per commit. `gate: review-only`
-8. **Ephemeral rootless containers** for everything that runs code: `--userns=keep-id --cap-drop=ALL --security-opt=no-new-privileges --read-only --tmpfs /tmp --network none -v "$PWD:/w:ro"`. With a remote podman, mounted temporary directories live under the repository and in `.gitignore` (`.tmp/`). Nothing is installed on the host. Secrets never in files or output. `gate: review-only`
-9. **Releases:** bump `VERSION` in `instrumentum/__init__.py`, build with `scripts/build`, add the entry (`sha256_12`, `breaking`, `migration_notes`) to `releases-manifest.json`, merge into `main`, and tag that commit of `main` `vX.Y.Z` annotated with `vX.Y.Z sha256:<12 hex>`; a release published by mistake is marked `"withdrawn": true`, never moved. `gate: releases`
-10. **Release discovery:** `instrumentum spec-sync` (with network, outside verification); each new base release is logged in `BASE-CONFORMANCE.md` after the 4 gates of §16.2. `gate: spec`
-11. **Brevity (§7.7):** comments ≤ 100 characters and ≤ 3 lines, docstrings ≤ 200, commit subjects ≤ 72 and bodies ≤ 400; PR descriptions ≤ 1500 and the final report ≤ 800, checked with `python3 -m instrumentum brevity --channel pr|report`. Longer detail goes to an ADR or `docs/audits/` and is linked. `gate: brevity`
-12. **No loose files (M13):** every tracked file matches a category of `instrumentum.json` (`files.categories`) or an implicit one; no helper scripts outside them. `gate: hygiene`
-13. **Redundant tests (§7.1, §10.2):** a disputed test pair is decided with `python3 -m instrumentum dominance --trace F --pair A~B` on that pair only; never mutate the whole package unless the owner asks. `gate: testing`
-14. **Impact evidence (rules 18, 27):** stage the change, run `python3 -m instrumentum graph impact`, review the dependents it lists, and end the commit message with its `Impact:` line; a commit that edits or removes an existing capability, an untagged helper it names, or a contract file without it fails. `gate: process`
-15. **Iterate on the graph's scope (§7.8):** while working, run only the test files of `python3 -m instrumentum graph impact --tests` plus the ones you add; read the incoming `verifies` edges before adding a case and extend an existing case of the same requirement instead; only `scripts/verify` over the whole suite gives the verdict. `gate: review-only`
+1. **Change class (§0.7):** For class P, the tests and the gates must pass. Class C is a new or changed capability or flow. For class C, write a requirement and search for duplicates. Run `instrumentum graph neighbors --id fn:ID --dir in` and paste its output into each brief of a slice that edits that ID. Obey the test budget. Class A is a change to the public contract: orders, configuration keys, JSONL, failure text and templates. For class A, also write an ADR in `docs/REQUIREMENTS.md`. `gate: review-only`
+2. **Criterion first (M1, M6):** Write the requirement `[req:ID]` in `docs/REQUIREMENTS.md`. Write a test in `tests/` (or a scenario in `evals/`) that cites it with `# req: ID` at the start of a line. The test must fail before you write the code. Put the test in its own commit. The writer of the code does not write its tests and does not edit `tests/`, `evals/` or the requirements. A commit that changes them must have `Oracle-authorized-by: <verifier>`. `gate: process, oracles`
+3. **Capability tag (§4.1):** Each top-level function of the sources has its two-line tag in the standard grammar, if its name does not start with `_`. The tag has an ID from `instrumentum id` and a verb of the vocabulary. Its `effects` must be correct. A test file must reach the function. The function must have a place in a flow of `docs/ARCHITECTURE.md`. A `public_surface` function is the exception. `README.md` and `README.es.md` list the `high` functions. `gate: trace, flows`
+4. **Deliberate alteration:** Before you trust a new oracle, make it fail one time. Break the item that it guards, make sure that it fails, then restore the item. `gate: review-only`
+5. **One offline verification command:** Run `scripts/verify --prepare` one time, with network. Then run `scripts/verify`. The last line is `VERIFIED (L3)` or `UNVERIFIED (L3)`. Before a commit, do not send its output to `tail`. Read the verdict line and the exit code. Do a maximum of 3 rounds. Then give the last diagnosis. `gate: review-only`
+6. **Own graph with the tool:** Change `docs/project-graph.jsonl` only with `instrumentum graph add-node|add-edge|remove`. Put the graph change in the same commit as its cause. `gate: graph`
+7. **Own branch:** Work on your own branch from `main`. Do not push, merge into `main` or push tags without the explicit authorization of the owner. Never force push. Never move a published tag. If git has no identity, set `GIT_AUTHOR_*`/`GIT_COMMITTER_*` for each commit. `gate: review-only`
+8. **Ephemeral rootless containers:** Run all code in a container with `--userns=keep-id --cap-drop=ALL --security-opt=no-new-privileges --read-only --tmpfs /tmp --network none -v "$PWD:/w:ro"`. With a remote podman, put mounted temporary directories in the repository and in `.gitignore` (`.tmp/`). Do not install items on the host. Do not write secrets in files or in output. `gate: review-only`
+9. **Releases:** Increase `VERSION` in `instrumentum/__init__.py` and build with `scripts/build`. Add the entry (`sha256_12`, `breaking`, `migration_notes`) to `releases-manifest.json` and merge into `main`. Tag that commit of `main` `vX.Y.Z`, annotated with `vX.Y.Z sha256:<12 hex>`. If you publish a release by mistake, mark it `"withdrawn": true`. Never move it. `gate: releases`
+10. **Release discovery:** Run `instrumentum spec-sync` with network, outside the verification. For each new base release, apply the 4 gates of §16.2. Then write it in `BASE-CONFORMANCE.md`. `gate: spec`
+11. **Brevity (§7.7):** A comment has a maximum of 100 characters and 3 lines. A docstring has a maximum of 200 characters. A commit subject has a maximum of 72 characters and a commit body 400. A PR description has a maximum of 1500 characters and the final report 800. Do a check with `python3 -m instrumentum brevity --channel pr|report`. Put longer detail in an ADR or in `docs/audits/`, and link to it. `gate: brevity`
+12. **No loose files (M13):** Each tracked file must match a category of `instrumentum.json` (`files.categories`) or an implicit category. Do not add helper scripts outside these categories. `gate: hygiene`
+13. **Redundant tests (§7.1, §10.2):** To decide a disputed test pair, run `python3 -m instrumentum dominance --trace F --pair A~B` on that pair only. Do not mutate the full package unless the owner asks for it. `gate: testing`
+14. **Impact evidence (rules 18, 27):** Stage the change and run `python3 -m instrumentum graph impact`. Examine the dependents that it shows. Put its `Impact:` line at the end of the commit message. Some commits fail without this line: a commit that edits or removes an existing capability, an untagged helper that it names, or a contract file. `gate: process`
+15. **Iterate on the scope of the graph (§7.8):** During the work, run only the test files of `python3 -m instrumentum graph impact --tests` and the test files that you add. Before you add a case, read the incoming `verifies` edges. If a case of the same requirement exists, extend it. Only `scripts/verify` on the full suite gives the verdict. `gate: review-only`
+16. **Language (ASD-STE100):** Write all text in ASD-STE100 Simplified Technical English: documents, templates, comments, docstrings, messages and commit messages. Use short sentences: a maximum of 20 words in procedures and 25 words in descriptions. Use the active voice and one instruction in each sentence. Use one word for one meaning. Only `README.es.md` is in Spanish. `gate: review-only`
 
-## Where each thing lives
+## Where each thing is
 
 | What | Where |
 |---|---|
-| Source package (built into `instrumentum.pyz`) | `instrumentum/` |
+| Source package (the build puts it in `instrumentum.pyz`) | `instrumentum/` |
 | Build and verification | `scripts/build`, `scripts/verify`, `tools/Containerfile.verify` |
-| Files an adopting project copies | `templates/` |
+| Files that an adopting project copies | `templates/` |
 | Requirements and ADRs (protected oracle) | `docs/REQUIREMENTS.md` |
 | Contract, configuration schema, invariants, owners, flows | `docs/ARCHITECTURE.md` |
-| Migration from per-project governance code | `docs/MIGRATION.md` |
-| Conformance, vocabulary, debt, base release log | `BASE-CONFORMANCE.md` |
-| Copy of the adopted base (never edited) | `docs/base-spec/BASE-TECHNICAL-SPECIFICATION.md` |
+| Migration from governance code of each project | `docs/MIGRATION.md` |
+| Conformance, vocabulary, debt, log of base releases | `BASE-CONFORMANCE.md` |
+| Copy of the adopted base (do not edit) | `docs/base-spec/BASE-TECHNICAL-SPECIFICATION.md` |
 | Own graph (stored layer) and configuration | `docs/project-graph.jsonl`, `instrumentum.json` |
 | Tests (protected oracle) | `tests/` |
 | Golden scenarios, example repositories, invariants (protected oracle) | `evals/` |
-| One-off audit reports | `docs/audits/` |
-| History per element | `CHANGELOG.md` |
+| Reports of single audits | `docs/audits/` |
+| History of each element | `CHANGELOG.md` |
 | Published versions and their sha256 | `releases-manifest.json` |
 | License | `LICENSE` (MIT) |

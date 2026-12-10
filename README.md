@@ -4,22 +4,43 @@
 
 ## Purpose
 
-`instrumentum` is the single toolset of [lex-mechanicum](https://github.com/diazluis2007/lex-mechanicum). One artifact (`instrumentum.pyz`), one configuration file (`instrumentum.json`) and the files of `templates/` give any project the gates of levels **L1**, **L2** and, for Python, **L3** (clones since v0.3.0, runtime audit since v0.4.0), and the gates of base v1.2.0 since v0.5.0 without writing governance code: no project needs its own scripts for traceability, graph, test budgets or verdict.
+`instrumentum` is the single toolset of [lex-mechanicum](https://github.com/diazluis2007/lex-mechanicum). It gives a project the gates of its level without governance code. The project does not write its own scripts for traceability, graph, test budgets or verdict.
 
-Python >= 3.11, standard library only. Third-party tools (ruff, shellcheck, gitleaks, …) are never installed or run by instrumentum: `scripts/verify` runs them in pinned containers and pipes their output to it.
+These items give the gates:
+
+- One artifact: `instrumentum.pyz`.
+- One configuration file: `instrumentum.json`.
+- The files of `templates/`.
+
+The gates are:
+
+- The gates of level **L1** and level **L2**.
+- The gates of level **L3**, for Python only. Clones are available since v0.3.0. The runtime audit is available since v0.4.0.
+- The gates of base v1.2.0, since v0.5.0.
+
+The tool uses Python 3.11 or later and only the standard library. instrumentum does not install or run third-party tools (ruff, shellcheck, gitleaks, …). `scripts/verify` runs these tools in pinned containers and sends their output to instrumentum.
+
+This repository uses ASD-STE100 Simplified Technical English for its text. The only exception is `README.es.md`, the Spanish version of this file (ADR-4).
 
 ## Quick start (adopting a project)
 
-Full detail: [`templates/README.md`](./templates/README.md) (in Spanish: [`templates/README.es.md`](./templates/README.es.md)).
+For the full procedure, read [`templates/README.md`](./templates/README.md).
 
-1. Copy `instrumentum.pyz` from a release tag to `tools/instrumentum.pyz` (`curl -fsSL https://raw.githubusercontent.com/diazluis2007/instrumentum-mechanicum/vX.Y.Z/instrumentum.pyz -o tools/instrumentum.pyz`). `sha256sum` of it must start with the `sha256_12` of that version in `releases-manifest.json` (and in the tag message). Never edit it.
-2. Write `instrumentum.json` at the root (start from `templates/instrumentum.json`); list in `hooks` the functions only outside code calls (a library's public API, entry points). Unknown keys are errors. Optionally pin the tool with the `tool` key.
-3. Copy the templates: `AGENTS.md`, `BASE-CONFORMANCE.md`, the base specification copy under `docs/base-spec/`, `scripts/verify` and `tools/Containerfile.verify`.
-4. Write `docs/REQUIREMENTS.md`, `docs/ARCHITECTURE.md`, `CHANGELOG.md` and `README.md`; tests cite requirements with `# req: ID`. Shell test suites write JUnit XML with `templates/test/junit.sh`.
+1. Copy `instrumentum.pyz` from a release tag to `tools/instrumentum.pyz`. Use `curl -fsSL https://raw.githubusercontent.com/diazluis2007/instrumentum-mechanicum/vX.Y.Z/instrumentum.pyz -o tools/instrumentum.pyz`.
+   - Its `sha256sum` must start with the `sha256_12` of that version in `releases-manifest.json`. The tag message also shows this value.
+   - Do not edit the file.
+2. Write `instrumentum.json` at the root. Start from `templates/instrumentum.json`.
+   - In `hooks`, write the functions that only code outside the project calls. Examples are the public API of a library and entry points.
+   - An unknown key is an error.
+   - To pin the tool, use the `tool` key. This key is optional.
+3. Copy the templates: `AGENTS.md`, `BASE-CONFORMANCE.md`, `scripts/verify` and `tools/Containerfile.verify`. Put a copy of the base specification in `docs/base-spec/`.
+4. Write `docs/REQUIREMENTS.md`, `docs/ARCHITECTURE.md`, `CHANGELOG.md` and `README.md`.
+   - Tests cite requirements with `# req: ID`.
+   - Shell test suites write JUnit XML with `templates/test/junit.sh`.
 5. Seed the graph (L2) with `python3 tools/instrumentum.pyz graph add-node …` and `graph add-edge …`.
-6. `scripts/verify --prepare` once, with network; then `scripts/verify` offline. It ends in `VERIFIED (Ln)` or `UNVERIFIED (Ln)`.
+6. Run `scripts/verify --prepare` one time, with network. Then run `scripts/verify` offline. The last line is `VERIFIED (Ln)` or `UNVERIFIED (Ln)`.
 
-The repository is a git repository whose main branch is `main` (`git init -b main`; another name goes in `oracles.main`). Add `.tmp/` to `.gitignore`. List existing violations in the debt section of `BASE-CONFORMANCE.md`; it only shrinks.
+The project must be a git repository and its main branch must be `main` (`git init -b main`). If the main branch has a different name, write it in `oracles.main`. Add `.tmp/` to `.gitignore`. Write existing violations in the debt section of `BASE-CONFORMANCE.md`. This list can only become shorter.
 
 ## Orders
 
@@ -31,32 +52,38 @@ python3 -m instrumentum [--repo DIR] ORDER
 
 | Order | Behaviour |
 |---|---|
-| `graph SUB …` | the project graph (§4.4): `fmt [--check]`, `add-node`, `add-edge`, `remove`, `derive [--out F]`, `check`, `summary`, `neighbors`, `impact [--tests] [--commit REV]` (dependents of the staged change or of REV and its `Impact:` trailer, rule 27; with `--tests`, the test files to iterate on, §7.8) |
-| `check` | every static gate of the declared level; prints the debt count and one summary per gate |
-| `run-tests [--junit F …] [--junit-out F]` | test outcome from JUnit XML, or from the built-in runner when no `--junit` is given |
-| `evals` | golden scenarios and invariants |
-| `lint` | linter output on stdin (ruff, shellcheck); `ERA001` on a `# req:` or flow citation line is not counted (ADR-8) |
-| `secrets` | gitleaks JSON report on stdin |
-| `verdict [--expect A,B,…]` | summaries on stdin → `VERIFIED (Ln)` or `UNVERIFIED (Ln)` |
-| `catalog` | generated capability catalog and traceability matrix (Markdown) |
-| `id` | a new random 6-hex ID not present in the repository |
-| `spec-sync [--check]` | with network: newer releases of the base and of instrumentum (`--check` is the name the base gives it; it never writes) |
-| `clones` | L3: structural clones (rule 5b) and behavioural clones (5c, pure annotated Python functions on seeded inputs), minus the pairs of `## Allowed clones (rule 5)` |
-| `trace --out F -- CMD…` | L3: runs CMD (a Python test run) with a profiler that records, per test case, the calls into the project's Python functions (subprocesses included) |
-| `runtime --trace F` | L3: rule 13 with the observed callers added to the static ones, rule 14 (no mock of a project module in flow tests) and rule 15 (declared spans observed, no undeclared detour with effects) |
-| `brevity --channel pr\|report` | a PR description or an agent's final report on stdin, bounded outside fenced blocks (§7.7, base v1.2.0); for CI or the agent harness, not part of the verdict |
-| `dominance --trace F [--pair A~B …]` | on demand: decides each disputed test pair by mutating only the lines its two cases ran, under a mutant cap and a time budget (§10.2); never the whole package |
-| `version` | prints `instrumentum X.Y.Z` |
+| `graph SUB …` | Operations on the project graph (§4.4): `fmt [--check]`, `add-node`, `add-edge`, `remove`, `derive [--out F]`, `check`, `summary`, `neighbors`, `impact [--tests] [--commit REV]`. `impact` shows the dependents of the staged change or of REV, and its `Impact:` trailer (rule 27). With `--tests`, it shows the test files for the iteration (§7.8). |
+| `check` | Runs each static gate of the declared level. Prints the debt count and one summary for each gate. |
+| `run-tests [--junit F …] [--junit-out F]` | Gives the test result from JUnit XML. If you do not give `--junit`, the built-in runner makes the XML. |
+| `evals` | Runs the golden scenarios and the invariants. |
+| `lint` | Reads linter output (ruff, shellcheck) on stdin. It does not count `ERA001` on a line with a `# req:` citation or a flow citation (ADR-8). |
+| `secrets` | Reads a gitleaks JSON report on stdin. |
+| `verdict [--expect A,B,…]` | Reads summaries on stdin and writes `VERIFIED (Ln)` or `UNVERIFIED (Ln)`. |
+| `catalog` | Writes the capability catalog and the traceability matrix (Markdown). |
+| `id` | Writes a new random 6-hex ID. The repository does not contain this ID. |
+| `spec-sync [--check]` | Uses the network to find newer releases of the base and of instrumentum. It does not write. The base uses the name `--check`. |
+| `clones` | L3: Finds structural clones (rule 5b) and behavioural clones (rule 5c). Rule 5c probes pure annotated Python functions with seeded inputs. The pairs of `## Allowed clones (rule 5)` are not findings. |
+| `trace --out F -- CMD…` | L3: Runs CMD (a Python test run) with a profiler. For each test case, the profiler records the calls into the Python functions of the project. It also records calls from subprocesses. |
+| `runtime --trace F` | L3: Rule 13 adds the observed callers to the static callers. Rule 14: flow tests do not mock a project module. Rule 15: each declared span is observed and the flow makes no undeclared call with effects. |
+| `brevity --channel pr\|report` | Reads a PR description or the final report of an agent on stdin. It measures the length outside fenced blocks (§7.7, base v1.2.0). It is for CI or the agent harness. The verdict does not use it. |
+| `dominance --trace F [--pair A~B …]` | On demand: decides each disputed test pair (§10.2). It mutates only the lines that the two cases ran. It has a mutant limit and a time budget. It never mutates the full package. |
+| `version` | Writes `instrumentum X.Y.Z`. |
 
-Exit codes: `0` success, `1` failures found (for `spec-sync`: new releases), `2` invalid usage (including an argument the order does not define), invalid configuration or unreadable input.
+Exit codes:
 
-Failure line (stderr): `[FAIL] [rule R] OBJECT: expected E; observed O; action: A`.
-Summary line (stdout), one per gate: `== SUMMARY NAME: N OK, N FAIL, N SKIP ==`.
-Usage errors (stderr): `instrumentum: MESSAGE`.
+- `0`: success.
+- `1`: the tool found failures. For `spec-sync`, `1` shows that new releases are available.
+- `2`: incorrect usage, incorrect configuration or input that the tool cannot read. An argument that the order does not define is incorrect usage.
+
+Output lines:
+
+- Failure line (stderr): `[FAIL] [rule R] OBJECT: expected E; observed O; action: A`.
+- Summary line (stdout), one for each gate: `== SUMMARY NAME: N OK, N FAIL, N SKIP ==`.
+- Usage error (stderr): `instrumentum: MESSAGE`.
 
 ### Summaries and levels
 
-The level comes from line 1 of `AGENTS.md` (`Level: Ln`); `check` runs only the gates of the declared level.
+Line 1 of `AGENTS.md` declares the level (`Level: Ln`). `check` runs only the gates of the declared level.
 
 | Summary | Printed by | Level |
 |---|---|---|
@@ -70,15 +97,22 @@ The level comes from line 1 of `AGENTS.md` (`Level: Ln`); `check` runs only the 
 | `graph` | `scripts/verify` around `graph check` | L2 |
 | `evals` | `evals` | L2 |
 | `clones` | `clones` | L3 |
-| `runtime` | `runtime` over the calls `trace` recorded during a second test run | L3 |
+| `runtime` | `runtime`, on the calls that `trace` recorded in a second test run | L3 |
 
-With base v1.2.0 or later (ADR-12), `check` also measures comment, docstring and commit-message length (`brevity`), finds tracked files outside every declared category and instructions citing missing paths or IDs (`hygiene`), redundant test cases (`testing` from L2, `runtime` at L3), and from L2 checks that every instruction of `AGENTS.md` names its gate and that the criterion was committed before the code (`process`). With base v1.4.0 or later (ADR-14), `process` also checks that every branch commit that edits an existing capability or contract carries the `Impact:` trailer `graph impact` prints.
+With base v1.2.0 or later (ADR-12), `check` also does these checks:
 
-`verdict` reports `VERIFIED (Ln)` only when every expected summary is present with zero failures and zero skips, and first prints the debt count and the planned requirements. A header without `Level` is L3: without the `clones` and `runtime` summaries, which the template's `scripts/verify` runs at L3, the verdict is `UNVERIFIED (L3)` (ADR-9). Skipped tests print their blast radius (`[SKIP] …`).
+- `brevity`: It measures the length of comments, docstrings and commit messages.
+- `hygiene`: It finds tracked files outside all declared categories. It also finds instructions that cite missing paths or IDs.
+- `testing` (from L2) and `runtime` (L3): They find redundant test cases.
+- `process` (from L2): Each instruction of `AGENTS.md` must name its gate. The criterion must have a commit before the code.
+
+With base v1.4.0 or later (ADR-14), `process` also does a check of each branch commit that edits an existing capability or contract. The commit must have the `Impact:` trailer that `graph impact` writes.
+
+`verdict` writes `VERIFIED (Ln)` only if each expected summary is present with zero failures and zero skips. Before the verdict, it writes the debt count and the planned requirements. A header without `Level` is L3. At L3, the `scripts/verify` template runs `clones` and `runtime`. Without these two summaries, the verdict is `UNVERIFIED (L3)` (ADR-9). For each skipped test, the tool writes its blast radius (`[SKIP] …`).
 
 ## Configuration
 
-Every key is optional; defaults are the standard grammar of the base. A typo is a configuration error (exit 2), never a silently disabled gate.
+All keys are optional. The defaults are the standard grammar of the base. A typing error in a key is a configuration error (exit 2). It never disables a gate silently.
 
 ```json
 {
@@ -89,36 +123,39 @@ Every key is optional; defaults are the standard grammar of the base. A typo is 
 }
 ```
 
-The full schema, with the meaning of each key, is in [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md). A project's own grammar (for example Spanish field names, verbs and requirement format) is configuration, not code: `grammar.*`, `testing.*` and `debt.*` keys. Moving existing governance scripts to instrumentum: [`docs/MIGRATION.md`](./docs/MIGRATION.md).
+[`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md) contains the full schema and the meaning of each key. The grammar of a project is configuration, not code. Examples are Spanish field names, verbs and the requirement format. Use the `grammar.*`, `testing.*` and `debt.*` keys. To move existing governance scripts to instrumentum, read [`docs/MIGRATION.md`](./docs/MIGRATION.md).
 
 ## Development of this repository
 
 ```
-scripts/verify --prepare    # once, with network
-scripts/verify              # offline: ends in VERIFIED (L3) or UNVERIFIED (L3); also verifies evals/examples/minimal-l2 and minimal-l3 with the real images
+scripts/verify --prepare    # one time, with network
+scripts/verify              # offline: VERIFIED (L3) or UNVERIFIED (L3); it also verifies both examples
 scripts/build               # reproducible instrumentum.pyz (default dist/instrumentum.pyz)
 scripts/build --check       # two builds must be byte-identical
 ```
 
+`scripts/verify` also verifies `evals/examples/minimal-l2` and `evals/examples/minimal-l3` with the real images.
+
 Summary of [`AGENTS.md`](./AGENTS.md):
 
-- Work on your own branch from `main`; never push, merge into `main` or push tags without the owner's authorization; never force push.
-- Criterion first: a requirement in `docs/REQUIREMENTS.md` and a test citing it (`# req: ID`), red before the code. Whoever writes code does not edit `tests/`, `evals/` or the requirements; such commits carry `Oracle-authorized-by: <verifier>`.
-- Every public top-level function carries a capability tag (ID from `instrumentum id`).
-- `docs/project-graph.jsonl` only changes through `instrumentum graph`.
-- A commit that edits an existing capability carries the `Impact:` line of `graph impact`; iterate on the tests of `graph impact --tests`, close with `scripts/verify`.
-- Everything that runs code runs in an ephemeral, rootless, offline container.
-- Everything is in English, except the Spanish versions `README.es.md` and `templates/README.es.md` (ADR-4).
+- Work on your own branch from `main`. Do not push, merge into `main` or push tags without the authorization of the owner. Never force push.
+- Write the criterion first. Write a requirement in `docs/REQUIREMENTS.md` and a test that cites it (`# req: ID`). The test must fail before you write the code.
+- The writer of the code does not edit `tests/`, `evals/` or the requirements. A commit that changes them must have `Oracle-authorized-by: <verifier>`.
+- Each public top-level function has a capability tag. Get its ID from `instrumentum id`.
+- Change `docs/project-graph.jsonl` only with `instrumentum graph`.
+- A commit that edits an existing capability must have the `Impact:` line of `graph impact`. During the work, run the tests of `graph impact --tests`. At the end, run `scripts/verify`.
+- Run all code in an ephemeral, rootless, offline container.
+- All text uses ASD-STE100 Simplified Technical English. The only exception is `README.es.md`, the Spanish version of this file (ADR-4).
 
 ## Publishing a version
 
-1. On a branch: bump `VERSION` in `instrumentum/__init__.py` (a published version never changes) and update `CHANGELOG.md`.
-2. `scripts/build --out instrumentum.pyz`.
+1. On a branch, increase `VERSION` in `instrumentum/__init__.py` and update `CHANGELOG.md`. A published version never changes.
+2. Run `scripts/build --out instrumentum.pyz`.
 3. Add the entry to `releases-manifest.json` with `sha256_12`, `breaking` and `migration_notes`.
-4. `scripts/verify` ends in `VERIFIED (L3)`; commit.
-5. Merge into `main` (pull request, or fast-forward with the owner's authorization) and check that `git show main:instrumentum.pyz | sha256sum` starts with the new `sha256_12`.
-6. Tag that commit of `main`: `git tag -a vX.Y.Z -m "vX.Y.Z sha256:<12 hex>"`; push it only with the owner's explicit authorization.
-7. A published tag never moves. A release published by mistake stays, marked `"withdrawn": true` in the manifest (`spec-sync` never offers it).
+4. Make sure that `scripts/verify` writes `VERIFIED (L3)`. Then commit.
+5. Merge into `main` with a pull request, or with a fast-forward if the owner gives authorization. Make sure that `git show main:instrumentum.pyz | sha256sum` starts with the new `sha256_12`.
+6. Tag that commit of `main` with `git tag -a vX.Y.Z -m "vX.Y.Z sha256:<12 hex>"`. Push the tag only with the explicit authorization of the owner.
+7. A published tag never moves. If you publish a release by mistake, keep it and mark it `"withdrawn": true` in the manifest. `spec-sync` never shows a withdrawn release.
 
 ## High-importance capabilities (rule 4)
 
@@ -187,4 +224,4 @@ Summary of [`AGENTS.md`](./AGENTS.md):
 
 ## License
 
-MIT, see [`LICENSE`](./LICENSE).
+The license is MIT. Refer to [`LICENSE`](./LICENSE).
